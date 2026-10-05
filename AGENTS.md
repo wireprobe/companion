@@ -1,0 +1,63 @@
+# Wireprobe companion
+
+`wireprobe/companion` (`Wireprobe\Companion`) is the server-side half of Wireprobe: a Laravel
+package that measures Livewire requests (per-component timings and memory, queries, validation,
+effects) and hands the result to the Wireprobe browser extension as a `__wireprobe` payload — in
+the Livewire update response and in a `data-wireprobe` block on full page loads.
+
+## Hard constraints
+
+1. **This repository is public-bound, and not public yet.** The package is open source under the
+   MIT licence. Every tracked file must be publishable — no secrets, customer data or business
+   detail, not even transiently — and the repository becomes public only through its publication
+   procedure, never by adding a public remote or changing its visibility ad hoc. It never shares
+   git history with the extension repository, and no package code goes into the extension
+   repository.
+2. **The payload contract is not defined here.** The extension repository owns it
+   (`src/protocol/companion.ts` there). `contract/` holds the generated JSON Schema and the
+   golden fixtures, vendored by `scripts/vendor-contract <extension-worktree>` together with the
+   extension's checksum manifest. Never edit anything under `contract/`; a field the collectors
+   need that the contract lacks is a change in the extension repository first, then re-vendored.
+3. **Never the reason a request fails.** Every collector body is guarded; a collector that throws
+   disables itself for the rest of the request and says so in a `note`. A Livewire surface that is
+   missing at boot disables its collector with a `note`. A missing block is the worst outcome.
+4. **Exposure control is exactly three things:** the environment, `WIREPROBE_ENABLED`, and the
+   application's `viewWireprobe` gate. No production-only switch, no package allowlist, no secret
+   header. Gate first; the credential denylist then withholds framework secrets; everything else
+   is disclosed to whoever the gate admits. Nothing — comment, README, command output — presents
+   a redaction step as what makes the payload safe to send.
+5. **`app.debug` is consulted by nothing in the payload.** Livewire's own `profile` trigger is a
+   test oracle only.
+6. Naming: "Wireprobe" in prose, `wireprobe` in identifiers, `Wireprobe\` namespace,
+   `__wireprobe` payload key. Never "WireProbe". "Livewire" only descriptively.
+
+## Support matrix
+
+Livewire 3 and 4 on what Livewire itself supports: `illuminate/support` ^10–^13, PHP ^8.1. The
+Livewire 3.x floor is derived from the tagged sources, not guessed. A companion nobody updates is
+the normal case: every Livewire or Laravel surface the package calls is presence-checked, and its
+absence degrades to a missing block.
+
+## Commands
+
+The host has **no PHP**. Everything PHP runs in Docker, one image per PHP version (8.1–8.5),
+built on first use.
+
+```bash
+scripts/check [8.x]          # composer update, Pint, PHPStan, Pest — what every commit must pass; CI runs it unchanged
+scripts/composer [8.x] …     # composer in the image
+scripts/php [8.x] …          # php in the image, e.g. scripts/php vendor/bin/pest --filter=…
+scripts/run [8.x] <cmd> …    # any command in the image
+scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
+```
+
+The version defaults to `$WIREPROBE_PHP`, else 8.3. `vendor/` belongs to the version that
+installed it; switch versions with `scripts/composer <version> update`. `composer.lock` is never
+committed: the lock is resolved per PHP/Laravel row.
+
+## Working style
+
+- Tests: Pest on Orchestra Testbench. Static analysis: PHPStan (Larastan), level 8. Style: Pint.
+- Commit per reviewable unit, each green on `scripts/check`.
+- Guides in `docs/guides/` (Queries, Performance) are drafted against the collectors' real output
+  as they land; they stay here until they are published.

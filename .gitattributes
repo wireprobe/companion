@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+# Not part of the installed package.
+/.github export-ignore
+/contract export-ignore
+/docker export-ignore
+/docs export-ignore
+/scripts export-ignore
+/tests export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/pint.json export-ignore

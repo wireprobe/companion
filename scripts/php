@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# PHP in the package's image. Usage: scripts/php [8.1-8.5] <php arguments>
+set -euo pipefail
+dir="$(dirname "$0")"
+if [[ "${1:-}" =~ ^8\.[1-5]$ ]]; then
+  version="$1"
+  shift
+  exec "$dir/run" "$version" php "$@"
+fi
+exec "$dir/run" php "$@"

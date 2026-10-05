@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - config
+        - tests
+    ignoreErrors:
+        # A package's own config file is a config file; Larastan only knows the app's.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: config/wireprobe.php

@@ -1,0 +1,10 @@
+/vendor/
+# A library: the lock is resolved per PHP/Laravel row, never committed.
+/composer.lock
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/
+.DS_Store
+
+# local pointer file for agents — untracked by design, never commit
+AGENTS.local.md

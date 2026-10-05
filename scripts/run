@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run a command in the package's PHP image — the host has NO PHP.
+# Usage: scripts/run [8.1|8.2|8.3|8.4|8.5] <command> [args…]
+# The version defaults to $WIREPROBE_PHP, else 8.3. The image is built on
+# first use (wireprobe-companion-php:<version>); the repository is mounted at
+# /app and Composer's cache lives in a named volume shared by every version.
+#
+# vendor/ belongs to the PHP version that installed it: switching versions
+# means `scripts/composer <version> update` first.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+version="${WIREPROBE_PHP:-8.3}"
+if [[ "${1:-}" =~ ^8\.[1-5]$ ]]; then
+  version="$1"
+  shift
+fi
+if [[ $# -eq 0 ]]; then
+  echo "usage: scripts/run [8.1-8.5] <command> [args…]" >&2
+  exit 64
+fi
+
+image="wireprobe-companion-php:${version}"
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build -q -t "$image" --build-arg "PHP_VERSION=${version}" docker/php >/dev/null
+fi
+
+tty=()
+[[ -t 0 && -t 1 ]] && tty=(-it)
+
+exec docker run --rm "${tty[@]}" \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD:/app" \
+  -v wireprobe-companion-composer-cache:/tmp/composer/cache \
+  -w /app \
+  "$image" "$@"

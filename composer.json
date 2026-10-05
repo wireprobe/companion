@@ -1,0 +1,47 @@
+{
+    "name": "wireprobe/companion",
+    "description": "Server-side companion for the Wireprobe browser extension: per-component timings, queries, validation and effects for Livewire requests.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.1",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^2.9|^3.0",
+        "laravel/pint": "^1.13",
+        "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+        "pestphp/pest": "^2.34|^3.0|^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Wireprobe\\Companion\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Wireprobe\\Companion\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Wireprobe\\Companion\\WireprobeServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "format": "pint",
+        "format:check": "pint --test"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
