@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Vendor the payload contract from an extension worktree (ADR-0012 decision 1).
+# Usage: scripts/vendor-contract <extension-worktree>
+#
+# The extension owns the contract. Its build emits a checksum manifest,
+# tests/fixtures/companion/CHECKSUMS, naming the generated schema and every
+# golden fixture with its SHA-256. This copies the manifest and exactly the
+# files it lists into contract/, under the same relative paths, so
+# `sha256sum -c CHECKSUMS` works unchanged on both sides, and records the
+# commit they came from in contract/SOURCE.
+#
+# It refuses a worktree whose contract files have uncommitted changes, or
+# whose manifest does not match its files (run `pnpm build` there first).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: scripts/vendor-contract <extension-worktree>" >&2
+  exit 64
+fi
+ext="$(cd "$1" && pwd)"
+manifest="tests/fixtures/companion/CHECKSUMS"
+fixtures="tests/fixtures/companion"
+
+[[ -f "$ext/$manifest" ]] || { echo "no $manifest in $ext" >&2; exit 1; }
+
+dirty="$(git -C "$ext" status --porcelain -- src/protocol/companion.schema.json "$fixtures")"
+if [[ -n "$dirty" ]]; then
+  echo "contract files have uncommitted changes in $ext:" >&2
+  echo "$dirty" >&2
+  exit 1
+fi
+
+(cd "$ext" && sha256sum -c --quiet --strict "$manifest") || {
+  echo "the manifest in $ext does not match its files — run pnpm build there" >&2
+  exit 1
+}
+
+listed="$(awk '{print $2}' "$ext/$manifest" | sort)"
+present="$(cd "$ext" && { echo src/protocol/companion.schema.json; ls "$fixtures"/valid/*.json "$fixtures"/invalid/*.json; } | sort)"
+if [[ "$listed" != "$present" ]]; then
+  echo "the manifest in $ext does not list exactly the contract files — run pnpm build there" >&2
+  diff <(echo "$listed") <(echo "$present") >&2 || true
+  exit 1
+fi
+
+rm -rf contract
+mkdir -p contract
+while read -r file; do
+  mkdir -p "contract/$(dirname "$file")"
+  cp "$ext/$file" "contract/$file"
+done <<< "$listed"
+cp "$ext/$manifest" contract/CHECKSUMS
+
+{
+  echo "commit $(git -C "$ext" rev-parse HEAD)"
+  echo "vendored $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} > contract/SOURCE
+
+(cd contract && sha256sum -c --quiet --strict CHECKSUMS)
+echo "vendored $(wc -l < contract/CHECKSUMS) files from $(git -C "$ext" rev-parse --short HEAD)"
