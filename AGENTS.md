@@ -56,7 +56,15 @@ scripts/php [8.x] …          # php in the image, e.g. scripts/php vendor/bin/p
 scripts/run [8.x] <cmd> …    # any command in the image
 scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
 scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a command against Testbench's app
+scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status     # this package in the extension's demos
 ```
+
+The overlay never changes a tracked file of the extension repository (its rule 12): the
+`composer.dev.json`/`.lock` pair is ignored through the extension's git `info/exclude`, the package
+reaches the demo container through `docker/demo-overlay.compose.yaml` as an export of
+`composer.json`, `config/` and `src/` only, and is copied, so the demo also runs under the
+extension's plain compose file. Re-run `install` after a change; run `remove` before the
+extension's e2e suite, which must pass with no companion installed.
 
 The version defaults to `$WIREPROBE_PHP`, else 8.3. `vendor/` belongs to the version that
 installed it; switch versions with `scripts/composer <version> update`. `composer.lock` is never

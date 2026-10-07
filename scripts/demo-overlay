@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Install this package into one of the extension's demo apps, or take it out.
+# Usage: scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status
+#
+# Nothing tracked in the extension repository changes (its rule 12, M6.2
+# decision A). `install` writes an untracked composer.dev.json/.lock pair next
+# to the demo's own, ignored through the extension's git info/exclude, and runs
+# `COMPOSER=composer.dev.json composer update wireprobe/companion` in the demo
+# container with docker/demo-overlay.compose.yaml mounting an export of this
+# package at /companion — only what an install consists of (composer.json,
+# config/, src/), taken from the working tree into build/demo-export/. The
+# package is copied, not symlinked, so the demo keeps working under the
+# extension's plain compose file; re-run `install` to pick up changes. `remove` restores the demo's vendor/
+# from its tracked lock and deletes the pair.
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+
+if [[ $# -ne 3 || ! "$2" =~ ^v[34]$ || ! "$3" =~ ^(install|remove|status)$ ]]; then
+  echo "usage: scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status" >&2
+  exit 64
+fi
+ext="$(cd "$1" && pwd)"; major="$2"; action="$3"
+demo="demo/livewire-$major"; service="demo-$major"
+[[ -f "$ext/compose.yaml" && -f "$ext/$demo/composer.json" ]] || { echo "not an extension worktree: $ext" >&2; exit 1; }
+
+export_dir="$here/build/demo-export"
+
+compose() {
+  WIREPROBE_COMPANION_PATH="$export_dir" docker compose --project-directory "$ext" \
+    -f "$ext/compose.yaml" -f "$here/docker/demo-overlay.compose.yaml" "$@"
+}
+in_demo() { compose run --rm --no-deps -T "$@" "$service" "${cmd[@]}" < /dev/null; }
+
+case "$action" in
+  install)
+    exclude="$(git -C "$ext" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+    for file in composer.dev.json composer.dev.lock; do
+      grep -qxF "/$demo/$file" "$exclude" 2>/dev/null || echo "/$demo/$file" >> "$exclude"
+    done
+
+    python3 - "$ext/$demo/composer.json" "$ext/$demo/composer.dev.json" <<'PY'
+import json, sys
+manifest = json.load(open(sys.argv[1]))
+manifest.setdefault('repositories', [])
+manifest['repositories'] = [r for r in manifest['repositories'] if r.get('url') != '/companion']
+manifest['repositories'].insert(0, {'type': 'path', 'url': '/companion', 'options': {'symlink': False}})
+manifest.setdefault('require', {})['wireprobe/companion'] = '*@dev'
+json.dump(manifest, open(sys.argv[2], 'w'), indent=4)
+open(sys.argv[2], 'a').write('\n')
+PY
+    cp "$ext/$demo/composer.lock" "$ext/$demo/composer.dev.lock"
+
+    rm -rf "$export_dir"; mkdir -p "$export_dir"
+    cp -r "$here/composer.json" "$here/config" "$here/src" "$export_dir/"
+
+    cmd=(composer update wireprobe/companion --no-interaction --no-progress)
+    in_demo -e COMPOSER=composer.dev.json
+    cmd=(php artisan wireprobe:status)
+    in_demo
+    ;;
+  remove)
+    cmd=(composer install --no-interaction --no-progress)
+    in_demo
+    rm -f "$ext/$demo/composer.dev.json" "$ext/$demo/composer.dev.lock"
+    echo "removed from $demo"
+    ;;
+  status)
+    if [[ -f "$ext/$demo/composer.dev.json" ]]; then echo "$demo: overlay installed"; else echo "$demo: no overlay"; fi
+    git -C "$ext" status --short -- "$demo" | sed 's/^/  tracked change: /'
+    ;;
+esac
