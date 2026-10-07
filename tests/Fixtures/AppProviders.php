@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Wireprobe\Companion\Collectors\QueryCollector;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Queries\CredentialTables;
 use Wireprobe\Companion\Support\Capabilities;
 
 /** An application middleware that makes a response shared-cacheable on request. */
@@ -126,5 +127,30 @@ class ProbeNotification extends Notification
     public function toMail(mixed $notifiable): MailMessage
     {
         return (new MailMessage)->line('probe');
+    }
+}
+
+/** Credential tables that fail on first use, once: a collector fault in exactly one request. */
+class FlakyCredentialTables extends CredentialTables
+{
+    public static int $failures = 0;
+
+    public function framework(): array
+    {
+        if (self::$failures > 0) {
+            self::$failures--;
+
+            throw new \RuntimeException('injected fault');
+        }
+
+        return parent::framework();
+    }
+}
+
+class FlakyCollectorProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(CredentialTables::class, FlakyCredentialTables::class);
     }
 }

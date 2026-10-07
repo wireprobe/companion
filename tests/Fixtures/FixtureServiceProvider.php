@@ -2,6 +2,7 @@
 
 namespace Wireprobe\Companion\Tests\Fixtures;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -41,6 +42,9 @@ class FixtureServiceProvider extends ServiceProvider
         }
         $this->loadViewsFrom(__DIR__.'/views', 'fixtures');
 
+        // A page behind can:, which Livewire re-runs on every update (persistent middleware).
+        Route::middleware(['web', 'can:viewFixture'])->get('/guarded/{name}', fn (string $name) => view('fixtures::component', ['name' => $name, 'params' => []])); // @phpstan-ignore argument.type
+
         Route::middleware('web')->group(function () {
             Route::get('/page', fn () => view('fixtures::page')); // @phpstan-ignore argument.type (a namespaced view Larastan cannot see)
             // One component on a page, with optional mount parameters from the query string.
@@ -56,6 +60,12 @@ class FixtureServiceProvider extends ServiceProvider
             Route::get('/download', fn () => response(self::DOCUMENT)->header('Content-Disposition', 'attachment; filename="a.html"'));
             Route::get('/streamed', fn () => new StreamedResponse(fn () => print (self::DOCUMENT), 200, ['Content-Type' => 'text/html']));
             Route::get('/boom', fn () => throw new RuntimeException('the application failed'));
+            // A query after the response is built: channel B cannot see it.
+            Route::get('/terminating', function () {
+                app()->terminating(fn () => DB::select("select 'after the response' as late"));
+
+                return response(self::DOCUMENT);
+            });
         });
     }
 }
