@@ -3,10 +3,18 @@ includes:
 
 parameters:
     level: 8
+    # The same code is analysed against Laravel 10–13 and both Livewire majors; an
+    # ignore one row needs (a capability check that looks redundant there) can be
+    # unmatched on another.
+    reportUnmatchedIgnoredErrors: false
     paths:
         - src
         - config
-        - tests
+        - tests/TestCase.php
+        - tests/Helpers.php
+        - tests/Fixtures
+    # The Pest test files are left out: PHPStan reads `$this` in a Pest closure
+    # as Pest's TestCall, not the bound TestCase.
     ignoreErrors:
         # A package's own config file is a config file; Larastan only knows the app's.
         -

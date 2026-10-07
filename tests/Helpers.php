@@ -3,6 +3,10 @@
 use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Testing\TestResponse;
+use Opis\JsonSchema\Errors\ErrorFormatter;
+use Opis\JsonSchema\Validator;
+use Wireprobe\Companion\Tests\TestCase;
 
 /**
  * A signed-in user for the gate tests.
@@ -50,4 +54,70 @@ function defineEmailGate(array $emails = ['dev@example.test'], bool $nullable = 
     $nullable
         ? Gate::define('viewWireprobe', fn (?DevUser $user = null) => in_array($user?->email, $emails, true))
         : Gate::define('viewWireprobe', fn (DevUser $user) => in_array($user->email, $emails, true));
+}
+
+/** Validates against the vendored contract schema; returns the validator's error text, or null. */
+function contractErrors(mixed $payload): ?string
+{
+    static $schema = null;
+    $schema ??= (string) file_get_contents(__DIR__.'/../contract/src/protocol/companion.schema.json');
+
+    $data = json_decode((string) json_encode($payload));
+    $result = (new Validator)->validate($data, $schema);
+    if ($result->isValid()) {
+        return null;
+    }
+
+    $error = $result->error();
+
+    return $error === null ? 'invalid' : (string) json_encode((new ErrorFormatter)->format($error), JSON_UNESCAPED_SLASHES);
+}
+
+/** @return array<string, mixed>|null the decoded `data-wireprobe` block of an HTML document */
+function documentPayload(string $html): ?array
+{
+    if (! preg_match('#<script type="application/json" data-wireprobe>(.*?)</script>#s', $html, $m)) {
+        return null;
+    }
+
+    $decoded = json_decode($m[1], true);
+
+    return is_array($decoded) ? $decoded : null;
+}
+
+function documentBlockCount(string $html): int
+{
+    return substr_count($html, 'data-wireprobe');
+}
+
+/**
+ * Renders /page, then sends one real Livewire update for its counter — the
+ * request the browser would send — and returns the test response.
+ *
+ * @param  array<string, string>  $headers
+ */
+function livewireUpdate(TestCase $test, array $headers = []): TestResponse // @phpstan-ignore missingType.generics (TestResponse is generic from Laravel 11 only)
+{
+    // A server starts each request with Livewire's statics fresh; one test process does not.
+    app('livewire')->flushState();
+    $html = (string) $test->get('/page')->getContent();
+    preg_match('#wire:snapshot="([^"]+)"#', $html, $snapshot);
+    expect($snapshot)->not->toBeEmpty('the page rendered no component');
+
+    $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
+
+    return $test
+        ->withoutMiddleware(array_filter([
+            'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
+            'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
+            'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
+        ], 'class_exists'))
+        ->withHeaders(['X-Livewire' => '1'] + $headers)
+        ->postJson($path, [
+            'components' => [[
+                'snapshot' => html_entity_decode($snapshot[1] ?? '', ENT_QUOTES),
+                'updates' => (object) [],
+                'calls' => [['path' => '', 'method' => 'increment', 'params' => []]],
+            ]],
+        ]);
 }
