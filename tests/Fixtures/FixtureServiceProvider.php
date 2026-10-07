@@ -16,10 +16,17 @@ class FixtureServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Livewire::component('counter', Counter::class);
+        Livewire::component('fixture-sleeper', Lifecycle\Sleeper::class);
+        Livewire::component('fixture-allocator', Lifecycle\Allocator::class);
+        Livewire::component('fixture-editor', Lifecycle\Editor::class);
+        Livewire::component('fixture-panel', Lifecycle\Panel::class);
+        Livewire::component('fixture-badge', Lifecycle\Badge::class);
         $this->loadViewsFrom(__DIR__.'/views', 'fixtures');
 
         Route::middleware('web')->group(function () {
             Route::get('/page', fn () => view('fixtures::page')); // @phpstan-ignore argument.type (a namespaced view Larastan cannot see)
+            // One component on a page, with optional mount parameters from the query string.
+            Route::get('/component/{name}', fn (string $name) => view('fixtures::component', ['name' => $name, 'params' => request()->query()])); // @phpstan-ignore argument.type
             Route::get('/plain', fn () => response(self::DOCUMENT));
             Route::get('/upper', fn () => response('<HTML><BODY>shout</BODY></HTML>'));
             Route::get('/no-body', fn () => response('<p>a fragment</p>'));

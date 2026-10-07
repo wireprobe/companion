@@ -4,18 +4,30 @@ namespace Wireprobe\Companion\Payload;
 
 use Composer\InstalledVersions;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Throwable;
+use Wireprobe\Companion\Collection\ComponentRecord;
+use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Collectors\LifecycleCollector;
 use Wireprobe\Companion\Contract;
+use Wireprobe\Companion\Support\BootDiagnostics;
 
 /**
- * Builds the payload for one request. The versions are process-wide facts and
- * read once; everything request-specific is passed in or generated per call.
- * Not final: the guard tests substitute a builder that fails.
+ * Builds the payload for one request from what the collectors recorded. The
+ * versions are process-wide facts and read once; everything else comes from
+ * the request's own state. Not final: the guard tests substitute a builder that fails.
  */
 class PayloadBuilder
 {
     /** RUNTIME_VERSION_MAX_CHARS in the extension's protocol. */
     private const VERSION_MAX_CHARS = 32;
+
+    public const COMPONENTS_MAX = 100;
+
+    public const NOTES_MAX = 16;
+
+    /** Request attribute set at Octane's RequestReceived: 'reset' or 'no-reset'. */
+    public const WORKER = 'wireprobe.worker';
 
     /** @var array<string, string>|null */
     private ?array $versions = null;
@@ -26,8 +38,10 @@ class PayloadBuilder
      * @param  'boot'|'update'  $phase
      * @return array<string, mixed>
      */
-    public function build(string $phase): array
+    public function build(string $phase, ?Request $request = null): array
     {
+        $state = $this->app->make(RequestState::class);
+
         $payload = [
             'v' => Contract::VERSION,
             'id' => bin2hex(random_bytes(8)),
@@ -45,7 +59,90 @@ class PayloadBuilder
         $app['debug'] = (bool) $this->app->make('config')->get('app.debug');
         $payload['app'] = $app;
 
+        // An empty array would encode as a JSON list, never as the object the
+        // contract requires, so an empty block is omitted rather than emitted.
+        $block = $this->request($state, $request);
+        if ($block !== []) {
+            $payload['request'] = $block;
+        }
+
+        $components = [];
+        foreach ($state->components as $record) {
+            $components[] = $this->component($state, $record);
+        }
+        if (count($components) > self::COMPONENTS_MAX) {
+            $components = array_slice($components, 0, self::COMPONENTS_MAX);
+            $payload['truncated'] = true;
+        }
+        if ($components !== []) {
+            $payload['components'] = $components;
+        }
+
+        $notes = array_values($this->notes($state));
+        if (count($notes) > self::NOTES_MAX) {
+            $notes = array_slice($notes, 0, self::NOTES_MAX);
+            $payload['truncated'] = true;
+        }
+        if ($notes !== []) {
+            $payload['notes'] = $notes;
+        }
+
         return $payload;
+    }
+
+    /** @return array<string, mixed> */
+    private function request(RequestState $state, ?Request $request): array
+    {
+        $block = [];
+        if ($state->startedAt !== null) {
+            $block['duration_ms'] = round(max(0.0, (microtime(true) - $state->startedAt) * 1000), 3);
+        }
+
+        if ($request?->attributes->get(self::WORKER) === 'no-reset') {
+            // Decision E: under a worker without memory_reset_peak_usage() the
+            // peak is the worker's lifetime high-water mark, not this request's.
+            $state->note('peak_unavailable', 'the request memory peak is omitted: a long-running worker on PHP 8.1 cannot reset it per request');
+        } else {
+            $block['memory'] = ['peak_allocated_bytes' => Ints::safe(memory_get_peak_usage(true))];
+        }
+
+        return $block;
+    }
+
+    /** @return array<string, mixed> */
+    private function component(RequestState $state, ComponentRecord $record): array
+    {
+        $out = ['id' => mb_substr($record->id, 0, 256)];
+        if ($record->name !== null) {
+            $out['name'] = mb_substr($record->name, 0, 256);
+        }
+        if ($record->path === 'mount' && $record->parent !== null) {
+            $out['parent'] = mb_substr($record->parent, 0, 256);
+        }
+
+        if ($state->enabled(LifecycleCollector::NAME)) {
+            $timings = LifecycleCollector::timings($record);
+            if ($timings !== []) {
+                $out['timings'] = $timings;
+            }
+            $net = LifecycleCollector::netBytes($record);
+            if ($net !== null) {
+                $out['memory'] = ['net_bytes' => Ints::safe($net)];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array{code: string, reason: string}> */
+    private function notes(RequestState $state): array
+    {
+        $notes = [];
+        foreach ($this->app->make(BootDiagnostics::class)->disabled() as $collector => $note) {
+            $notes['boot|'.$collector] = ['code' => 'collector_disabled', 'reason' => mb_substr("{$collector}: {$note}", 0, 1024)];
+        }
+
+        return $notes + $state->notes;
     }
 
     /** @return array<string, string> */

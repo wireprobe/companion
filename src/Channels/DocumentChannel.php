@@ -3,11 +3,13 @@
 namespace Wireprobe\Companion\Channels;
 
 use Closure;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
+use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
 
@@ -21,12 +23,15 @@ use Wireprobe\Companion\Payload\PayloadBuilder;
 final class DocumentChannel
 {
     public function __construct(
+        private readonly Application $app,
         private readonly Exposure $exposure,
         private readonly PayloadBuilder $builder,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
+        $this->beginRequest($request);
+
         // Never guarded: an exception from the application is the application's.
         $response = $next($request);
 
@@ -40,6 +45,24 @@ final class DocumentChannel
         }
 
         return $response;
+    }
+
+    /**
+     * The request boundary: the outermost middleware is the first code of the
+     * pipeline, so the request's state starts empty here (and at Octane's
+     * RequestReceived) — nothing of a previous request survives into this one.
+     */
+    private function beginRequest(Request $request): void
+    {
+        try {
+            $this->app->forgetInstance(RequestState::class);
+            $started = $request->server('REQUEST_TIME_FLOAT');
+            $now = microtime(true);
+            $this->app->make(RequestState::class)->startedAt = is_numeric($started) && (float) $started <= $now && (float) $started > $now - 3600
+                ? (float) $started
+                : $now;
+        } catch (Throwable) {
+        }
     }
 
     private function inject(Request $request, Response $response): void
@@ -59,7 +82,7 @@ final class DocumentChannel
         }
 
         $block = '<script type="application/json" data-wireprobe>'
-            .Emission::scriptSafe($this->builder->build('boot'))
+            .Emission::scriptSafe($this->builder->build('boot', $request))
             ."</script>\n";
 
         $response->setContent(substr($content, 0, $at).$block.substr($content, $at));

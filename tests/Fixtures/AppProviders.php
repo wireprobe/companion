@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Support\Capabilities;
 
 /** An application middleware that makes a response shared-cacheable on request. */
 class MakePublic
@@ -49,7 +50,7 @@ class AppChangesResponseLate extends ServiceProvider
 /** A builder that fails, for the guard tests. */
 class FailingBuilder extends PayloadBuilder
 {
-    public function build(string $phase): array
+    public function build(string $phase, ?Request $request = null): array
     {
         throw new \RuntimeException('the builder failed');
     }
@@ -58,8 +59,25 @@ class FailingBuilder extends PayloadBuilder
 /** A builder whose payload cannot be encoded. */
 class UnencodableBuilder extends PayloadBuilder
 {
-    public function build(string $phase): array
+    public function build(string $phase, ?Request $request = null): array
     {
         return ['v' => 1, 'id' => 'x', 'phase' => $phase, 'app' => ['env' => "\xB1\x31"]];
+    }
+}
+
+/** An install whose Livewire has no `before()` helper. */
+class NarrowCapabilities extends Capabilities
+{
+    public function livewireBefore(): bool
+    {
+        return false;
+    }
+}
+
+class NoBeforeCapabilities extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(Capabilities::class, NarrowCapabilities::class);
     }
 }

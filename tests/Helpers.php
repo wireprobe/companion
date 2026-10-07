@@ -121,3 +121,67 @@ function livewireUpdate(TestCase $test, array $headers = []): TestResponse // @p
             ]],
         ]);
 }
+
+/**
+ * @param  array<string, mixed>  $params
+ * @return array<string, mixed> the boot payload of /component/{name}
+ */
+function bootPayload(TestCase $test, string $name, array $params = []): array
+{
+    app('livewire')->flushState();
+    $html = (string) $test->get('/component/'.$name.($params ? '?'.http_build_query($params) : ''))->assertOk()->getContent();
+    $payload = documentPayload($html);
+    expect($payload)->not->toBeNull('the page carried no payload');
+
+    return $payload ?? [];
+}
+
+/**
+ * Renders /component/{name}, then sends one Livewire update for it with these
+ * property updates and action calls, and returns the update's payload.
+ *
+ * @param  array<string, mixed>  $updates
+ * @param  list<string>  $calls
+ * @return array<string, mixed>
+ */
+function updatePayload(TestCase $test, string $name, array $updates = [], array $calls = []): array
+{
+    app('livewire')->flushState();
+    $html = (string) $test->get('/component/'.$name)->getContent();
+    preg_match('#wire:snapshot="([^"]+)"#', $html, $snapshot);
+    $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
+
+    $json = $test
+        ->withoutMiddleware(array_filter([
+            'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
+            'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
+            'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
+        ], 'class_exists'))
+        ->withHeaders(['X-Livewire' => '1'])
+        ->postJson($path, ['components' => [[
+            'snapshot' => html_entity_decode($snapshot[1] ?? '', ENT_QUOTES),
+            'updates' => (object) $updates,
+            'calls' => array_map(fn (string $method) => ['path' => '', 'method' => $method, 'params' => []], $calls),
+        ]]])
+        ->assertOk()
+        ->json();
+
+    expect($json)->toHaveKey('__wireprobe');
+
+    return $json['__wireprobe'] ?? [];
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ * @return array<string, mixed> the payload's entry for the first component with this name
+ */
+function componentNamed(array $payload, string $name): array
+{
+    foreach ($payload['components'] ?? [] as $component) {
+        if (($component['name'] ?? null) === $name) {
+            return $component;
+        }
+    }
+
+    throw new RuntimeException("no component named {$name} in the payload");
+}

@@ -10,11 +10,16 @@ use Throwable;
 use Wireprobe\Companion\Channels\DocumentChannel;
 use Wireprobe\Companion\Channels\ResponseCheckpoint;
 use Wireprobe\Companion\Channels\UpdateChannel;
+use Wireprobe\Companion\Channels\WorkerBoundary;
+use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Collectors\Guard;
+use Wireprobe\Companion\Collectors\LifecycleCollector;
 use Wireprobe\Companion\Console\StatusCommand;
 use Wireprobe\Companion\Console\StatusReport;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
 use Wireprobe\Companion\Support\BootDiagnostics;
+use Wireprobe\Companion\Support\Capabilities;
 
 class WireprobeServiceProvider extends ServiceProvider
 {
@@ -26,6 +31,12 @@ class WireprobeServiceProvider extends ServiceProvider
         $this->app->singleton(Exposure::class);
         $this->app->singleton(BootDiagnostics::class);
         $this->app->singleton(PayloadBuilder::class);
+        $this->app->singleton(Capabilities::class);
+        $this->app->singleton(Guard::class);
+
+        // Per-request: flushed by Octane between requests, and forgotten at the
+        // request boundary by the document channel (the per-request rule).
+        $this->app->scoped(RequestState::class);
     }
 
     public function boot(): void
@@ -53,12 +64,19 @@ class WireprobeServiceProvider extends ServiceProvider
                 return;
             }
 
-            $livewire = $this->app->bound('livewire') ? $this->app->make('livewire') : null;
-            // Capability checks (ADR-0011 §2): always true on the releases installed here, not on every release.
-            if (is_object($livewire) && method_exists($livewire, 'listen')) { // @phpstan-ignore function.alreadyNarrowedType
+            $capabilities = $this->app->make(Capabilities::class);
+            if ($capabilities->livewireListen()) {
+                $livewire = $this->app->make('livewire');
+                $listen = fn (string $event, \Closure $callback) => $livewire->listen($event, $callback);
                 $livewire->listen('response', $this->app->make(UpdateChannel::class)->listener());
+                $this->registerCollectors($capabilities, $listen, $diagnostics);
             } else {
                 $diagnostics->disable('update channel', 'Livewire::listen is not available');
+                $diagnostics->disable(LifecycleCollector::NAME, 'Livewire::listen is not available');
+            }
+
+            if ($capabilities->octane()) {
+                $this->app->make('events')->listen('Laravel\Octane\Events\RequestReceived', [WorkerBoundary::class, 'handle']);
             }
 
             $kernel = $this->app->bound(HttpKernel::class) ? $this->app->make(HttpKernel::class) : null;
@@ -74,6 +92,19 @@ class WireprobeServiceProvider extends ServiceProvider
         } catch (Throwable $e) {
             $diagnostics->disable('companion', 'registration failed: '.$e->getMessage());
         }
+    }
+
+    /** @param  \Closure(string, \Closure): void  $listen */
+    private function registerCollectors(Capabilities $capabilities, \Closure $listen, BootDiagnostics $diagnostics): void
+    {
+        $before = null;
+        if ($capabilities->livewireBefore()) {
+            $before = fn (string $event, \Closure $callback) => \Livewire\before($event, $callback);
+        } else {
+            $diagnostics->disable('mount timing', 'Livewire\\before is not available: mount_ms, total_ms and net_bytes are omitted for mounted components');
+        }
+
+        $this->app->make(LifecycleCollector::class)->register($listen, $before);
     }
 
     /**

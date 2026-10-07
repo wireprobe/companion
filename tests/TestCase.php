@@ -17,6 +17,9 @@ abstract class TestCase extends Orchestra
     /** @var list<class-string> providers registered after the companion's, like an application's own */
     private static array $appProviders = [];
 
+    /** Register the companion before Livewire, instead of after (discovery order). */
+    private static bool $companionFirst = false;
+
     /**
      * Re-creates the application with this configuration, so that what the
      * companion decides at boot (registering its channels) sees it.
@@ -24,11 +27,12 @@ abstract class TestCase extends Orchestra
      * @param  array<string, mixed>  $config
      * @param  list<class-string>  $appProviders
      */
-    public function bootWith(array $config = [], ?string $environment = null, array $appProviders = []): void
+    public function bootWith(array $config = [], ?string $environment = null, array $appProviders = [], bool $companionFirst = false): void
     {
         self::$bootConfig = $config;
         self::$bootEnvironment = $environment;
         self::$appProviders = $appProviders;
+        self::$companionFirst = $companionFirst;
         $this->flushLivewire();
         $this->refreshApplication();
     }
@@ -40,6 +44,7 @@ abstract class TestCase extends Orchestra
         self::$bootConfig = [];
         self::$bootEnvironment = null;
         self::$appProviders = [];
+        self::$companionFirst = false;
     }
 
     /** Livewire keeps per-request statics (asset injection, the component stack) that a test process shares. */
@@ -53,9 +58,10 @@ abstract class TestCase extends Orchestra
     protected function getPackageProviders($app): array
     {
         // Discovered packages boot before the application's providers.
+        $packages = [LivewireServiceProvider::class, WireprobeServiceProvider::class];
+
         return [
-            LivewireServiceProvider::class,
-            WireprobeServiceProvider::class,
+            ...(self::$companionFirst ? array_reverse($packages) : $packages),
             FixtureServiceProvider::class,
             ...self::$appProviders,
         ];

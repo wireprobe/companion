@@ -39,7 +39,7 @@ final class UpdateChannel
                 return $payload;
             }
 
-            $ours = $this->app->make(PayloadBuilder::class)->build('update');
+            $ours = $this->app->make(PayloadBuilder::class)->build('update', $request);
             // Livewire encodes the whole response later; an unencodable payload
             // would fail the update itself, so it is proven encodable here.
             json_encode($ours, JSON_THROW_ON_ERROR);
