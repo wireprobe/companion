@@ -23,6 +23,7 @@ class FixtureServiceProvider extends ServiceProvider
         Livewire::component('fixture-editor', Lifecycle\Editor::class);
         Livewire::component('fixture-panel', Lifecycle\Panel::class);
         Livewire::component('fixture-badge', Lifecycle\Badge::class);
+        Livewire::component('fixture-deferred', Lifecycle\Deferred::class);
         Livewire::component('fixture-fleet', Queries\Fleet::class);
         Livewire::component('fixture-ship-card', Queries\ShipCard::class);
         Livewire::component('fixture-dock', Queries\Dock::class);

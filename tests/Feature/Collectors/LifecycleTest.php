@@ -54,6 +54,13 @@ describe('a mounted component', function () {
     });
 });
 
+it('never reports the lazy-loading container Livewire dehydrates without mounting', function () {
+    $payload = bootPayload($this, 'fixture-deferred');
+
+    expect(collect($payload['components'])->pluck('name')->all())->toBe(['fixture-deferred'])
+        ->and(contractErrors($payload))->toBeNull();
+});
+
 describe('an update', function () {
     it('carries hydrate, one update phase, the action and render', function () {
         $t = componentNamed(updatePayload($this, 'fixture-editor', ['name' => 'a', 'note' => 'b'], ['save']), 'fixture-editor')['timings'];

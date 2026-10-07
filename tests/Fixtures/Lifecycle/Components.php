@@ -2,6 +2,7 @@
 
 namespace Wireprobe\Companion\Tests\Fixtures\Lifecycle;
 
+use Livewire\Attributes\Lazy;
 use Livewire\Component;
 
 /** Mount does measurable work, before any companion listener could see it. */
@@ -97,5 +98,15 @@ class Badge extends Component
     public function render(): string
     {
         return '<span>badge {{ $n }}</span>';
+    }
+}
+
+/** Lazy: Livewire dehydrates a parameter container for it that is never mounted. */
+#[Lazy]
+class Deferred extends Component
+{
+    public function render(): string
+    {
+        return '<div>deferred</div>';
     }
 }
