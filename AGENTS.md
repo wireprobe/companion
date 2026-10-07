@@ -28,15 +28,21 @@ the Livewire update response and in a `data-wireprobe` block on full page loads.
    a redaction step as what makes the payload safe to send.
 5. **`app.debug` is consulted by nothing in the payload.** Livewire's own `profile` trigger is a
    test oracle only.
-6. Naming: "Wireprobe" in prose, `wireprobe` in identifiers, `Wireprobe\` namespace,
+6. **Per-request state is never a plain singleton or a static.** The verdict, counters, open
+   lifecycles, "disabled" flags and the payload under construction are bound with `scoped()`,
+   kept on the request, or reset at Octane's `RequestReceived`: under a long-running worker
+   the application outlives the request. Boot-time facts (capability checks, boot-time
+   disablements, registered listeners) are the only process-wide state.
+7. Naming: "Wireprobe" in prose, `wireprobe` in identifiers, `Wireprobe\` namespace,
    `__wireprobe` payload key. Never "WireProbe". "Livewire" only descriptively.
 
 ## Support matrix
 
 Livewire 3 and 4 on what Livewire itself supports: `illuminate/support` ^10–^13, PHP ^8.1. The
 Livewire 3.x floor is derived from the tagged sources, not guessed. A companion nobody updates is
-the normal case: every Livewire or Laravel surface the package calls is presence-checked, and its
-absence degrades to a missing block.
+the normal case: every callable surface the package uses is presence-checked at boot, an event
+that stops firing is noted only where another event in the same request witnesses it, and every
+loss degrades to a missing block, never a failed request (ADR-0011).
 
 ## Commands
 
@@ -49,6 +55,7 @@ scripts/composer [8.x] …     # composer in the image
 scripts/php [8.x] …          # php in the image, e.g. scripts/php vendor/bin/pest --filter=…
 scripts/run [8.x] <cmd> …    # any command in the image
 scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
+scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a command against Testbench's app
 ```
 
 The version defaults to `$WIREPROBE_PHP`, else 8.3. `vendor/` belongs to the version that

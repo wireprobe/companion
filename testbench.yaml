@@ -1,0 +1,2 @@
+providers:
+  - Wireprobe\Companion\WireprobeServiceProvider
