@@ -14,6 +14,19 @@ confirm in the next request.**
 - Measured boundary to boundary; they add up to the component's total.
 - A phase that did not happen is absent, not zero.
 
+Real timings, from the demo's `/harbor` page (companion at unit 4, 2026-10-07):
+
+```json
+"ship-log":     { "mount_ms": 8.743, "render_ms": 1.112, "view_ms": 0.579, "dehydrate_ms": 0.362, "total_ms": 10.326 }
+"voyage-board": { "mount_ms": 0.1,   "render_ms": 3.005, "view_ms": 2.472, "dehydrate_ms": 0.1,   "total_ms": 3.273 }
+```
+
+and an update of the first one — no property update, no action, so neither phase appears:
+
+```json
+"ship-log":     { "hydrate_ms": 1.246, "render_ms": 0.156, "view_ms": 0.069, "dehydrate_ms": 0.095, "total_ms": 1.497 }
+```
+
 ## 2. View inside Render
 
 - Why View is not a sixth phase.
@@ -38,7 +51,8 @@ confirm in the next request.**
 ## 5. Memory
 
 - The request's **peak** versus a component's **net memory change**: signed, inclusive of
-  children, not a peak, not "the component's memory".
+  children, not a peak, not "the component's memory". The same page's request block:
+  `{ "duration_ms": 186.684, "memory": { "peak_allocated_bytes": 10485760 } }`.
 - What a negative value means.
 - Long-running workers (Octane, FrankenPHP worker mode): how the request peak is reset at the
   request boundary on PHP 8.2+, and why it is absent on PHP 8.1 under a worker.
