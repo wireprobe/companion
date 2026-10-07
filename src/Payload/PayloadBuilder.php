@@ -9,8 +9,10 @@ use Throwable;
 use Wireprobe\Companion\Collection\ComponentRecord;
 use Wireprobe\Companion\Collection\QueryLedger;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Collectors\EffectCollector;
 use Wireprobe\Companion\Collectors\LifecycleCollector;
 use Wireprobe\Companion\Collectors\QueryCollector;
+use Wireprobe\Companion\Collectors\ValidationCollector;
 use Wireprobe\Companion\Contract;
 use Wireprobe\Companion\Queries\CredentialTables;
 use Wireprobe\Companion\Support\BootDiagnostics;
@@ -164,6 +166,19 @@ class PayloadBuilder
             }
         }
 
+        foreach ([
+            'validation' => [ValidationCollector::NAME, $state->validation[$record->id] ?? [], ValidationCollector::ENTRIES_MAX],
+            'effects' => [EffectCollector::NAME, $state->effects[$record->id] ?? [], EffectCollector::MAX],
+        ] as $field => [$collector, $entries, $max]) {
+            if ($entries === [] || ! $state->enabled($collector)) {
+                continue;
+            }
+            $out[$field] = array_slice($entries, 0, $max);
+            if (count($entries) > $max) {
+                $out['truncated'] = true;
+            }
+        }
+
         return $out;
     }
 
@@ -174,6 +189,11 @@ class PayloadBuilder
         foreach ($ledger === null ? [] : $ledger->rows as $row) {
             if ($row->owner !== null && ! isset($state->components[$row->owner])) {
                 $owners[$row->owner] = true;
+            }
+        }
+        foreach ([...array_keys($state->validation), ...array_keys($state->effects)] as $id) {
+            if (! isset($state->components[$id])) {
+                $owners[$id] = true;
             }
         }
 

@@ -75,6 +75,7 @@ abstract class TestCase extends Orchestra
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
         $app['config']->set('auth.providers.users.model', User::class);
+        $app['config']->set('mail.default', 'array');
 
         if (self::$bootEnvironment !== null) {
             $app['env'] = self::$bootEnvironment;

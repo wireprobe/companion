@@ -9,6 +9,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Mailable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Wireprobe\Companion\Collectors\QueryCollector;
@@ -101,5 +104,27 @@ class TwoBacktraces extends ServiceProvider
     public function register(): void
     {
         $this->app->when(QueryCollector::class)->needs('$backtraceCap')->give(fn () => 2);
+    }
+}
+
+class ProbeMail extends Mailable
+{
+    public function build(): static
+    {
+        return $this->subject('Probe')->html('<p>probe</p>');
+    }
+}
+
+class ProbeNotification extends Notification
+{
+    /** @return list<string> */
+    public function via(mixed $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(mixed $notifiable): MailMessage
+    {
+        return (new MailMessage)->line('probe');
     }
 }

@@ -149,6 +149,20 @@ function updatePayload(TestCase $test, string $name, array $updates = [], array 
     app('livewire')->flushState();
     $html = (string) $test->get('/component/'.$name)->getContent();
     preg_match('#wire:snapshot="([^"]+)"#', $html, $snapshot);
+
+    return updateFromSnapshot($test, html_entity_decode($snapshot[1] ?? '', ENT_QUOTES), $updates, $calls)['__wireprobe'] ?? [];
+}
+
+/**
+ * One Livewire update from a given snapshot; returns the whole response JSON,
+ * whose components[0].snapshot feeds the next commit.
+ *
+ * @param  array<string, mixed>  $updates
+ * @param  list<string>  $calls
+ * @return array<string, mixed>
+ */
+function updateFromSnapshot(TestCase $test, string $snapshot, array $updates = [], array $calls = []): array
+{
     $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
 
     $json = $test
@@ -159,7 +173,7 @@ function updatePayload(TestCase $test, string $name, array $updates = [], array 
         ], 'class_exists'))
         ->withHeaders(['X-Livewire' => '1'])
         ->postJson($path, ['components' => [[
-            'snapshot' => html_entity_decode($snapshot[1] ?? '', ENT_QUOTES),
+            'snapshot' => $snapshot,
             'updates' => (object) $updates,
             'calls' => array_map(fn (string $method) => ['path' => '', 'method' => $method, 'params' => []], $calls),
         ]]])
@@ -168,7 +182,7 @@ function updatePayload(TestCase $test, string $name, array $updates = [], array 
 
     expect($json)->toHaveKey('__wireprobe');
 
-    return $json['__wireprobe'] ?? [];
+    return $json;
 }
 
 /**

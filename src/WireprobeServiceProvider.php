@@ -13,9 +13,11 @@ use Wireprobe\Companion\Channels\ResponseCheckpoint;
 use Wireprobe\Companion\Channels\UpdateChannel;
 use Wireprobe\Companion\Channels\WorkerBoundary;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Collectors\EffectCollector;
 use Wireprobe\Companion\Collectors\Guard;
 use Wireprobe\Companion\Collectors\LifecycleCollector;
 use Wireprobe\Companion\Collectors\QueryCollector;
+use Wireprobe\Companion\Collectors\ValidationCollector;
 use Wireprobe\Companion\Console\StatusCommand;
 use Wireprobe\Companion\Console\StatusReport;
 use Wireprobe\Companion\Exposure\Exposure;
@@ -114,6 +116,9 @@ class WireprobeServiceProvider extends ServiceProvider
 
         $collector = $this->app->make(QueryCollector::class);
         $this->app->make('events')->listen(QueryExecuted::class, [$collector, 'record']);
+
+        $this->app->make(ValidationCollector::class)->register($listen);
+        $this->app->make(EffectCollector::class)->register($this->app->make('events'));
     }
 
     /**

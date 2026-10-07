@@ -6,8 +6,12 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Component;
 use Wireprobe\Companion\Tests\Fixtures\ProbeJob;
+use Wireprobe\Companion\Tests\Fixtures\ProbeMail;
+use Wireprobe\Companion\Tests\Fixtures\ProbeNotification;
 
 /** A parent: a repeated identical lookup in mount, a query built in render(), a lazy load in its template, five children. */
 class Fleet extends Component
@@ -122,5 +126,44 @@ class InlineCrew extends Component
                 @endforeach
             </div>
             BLADE;
+    }
+}
+
+/** Validation: a failed validate(), an error added by hand, and errors restored on the next commit. */
+class ContactForm extends Component
+{
+    public string $email = '';
+
+    public string $name = '';
+
+    public function submit(): void
+    {
+        $this->validate(['email' => 'required|email', 'name' => 'required']);
+    }
+
+    public function flag(): void
+    {
+        $this->addError('email', 'Flagged by hand.');
+    }
+
+    public function render(): string
+    {
+        return '<div>{{ $email }}</div>';
+    }
+}
+
+/** Effects: a queued job, a mail and a notification. */
+class Outbox extends Component
+{
+    public function send(): void
+    {
+        ProbeJob::dispatch()->onQueue('mail');
+        Mail::to('crew@example.test')->send(new ProbeMail);
+        Notification::route('mail', 'crew@example.test')->notify(new ProbeNotification);
+    }
+
+    public function render(): string
+    {
+        return '<div>outbox</div>';
     }
 }
