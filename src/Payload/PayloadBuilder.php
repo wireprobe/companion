@@ -7,9 +7,12 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Throwable;
 use Wireprobe\Companion\Collection\ComponentRecord;
+use Wireprobe\Companion\Collection\QueryLedger;
 use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Collectors\LifecycleCollector;
+use Wireprobe\Companion\Collectors\QueryCollector;
 use Wireprobe\Companion\Contract;
+use Wireprobe\Companion\Queries\CredentialTables;
 use Wireprobe\Companion\Support\BootDiagnostics;
 
 /**
@@ -66,9 +69,15 @@ class PayloadBuilder
             $payload['request'] = $block;
         }
 
+        $ledger = $state->enabled(QueryCollector::NAME) ? $state->queries : null;
+
         $components = [];
         foreach ($state->components as $record) {
-            $components[] = $this->component($state, $record);
+            $components[] = $this->component($state, $record, $ledger);
+        }
+        // A component that queried without a recorded lifecycle still gets its rows.
+        foreach ($this->unrecordedOwners($state, $ledger) as $owner) {
+            $components[] = $this->component($state, new ComponentRecord($owner, 'update'), $ledger);
         }
         if (count($components) > self::COMPONENTS_MAX) {
             $components = array_slice($components, 0, self::COMPONENTS_MAX);
@@ -76,6 +85,16 @@ class PayloadBuilder
         }
         if ($components !== []) {
             $payload['components'] = $components;
+        }
+
+        if ($ledger !== null) {
+            [$rows, $cut] = QueryEmitter::rows($ledger, null);
+            if ($rows !== []) {
+                $payload['queries'] = $rows;
+            }
+            if ($cut) {
+                $payload['request']['truncated'] = true;
+            }
         }
 
         $notes = array_values($this->notes($state));
@@ -98,6 +117,10 @@ class PayloadBuilder
             $block['duration_ms'] = round(max(0.0, (microtime(true) - $state->startedAt) * 1000), 3);
         }
 
+        if ($state->enabled(QueryCollector::NAME) && $state->queries !== null) {
+            $block['queries'] = QueryEmitter::request($state->queries);
+        }
+
         if ($request?->attributes->get(self::WORKER) === 'no-reset') {
             // Decision E: under a worker without memory_reset_peak_usage() the
             // peak is the worker's lifetime high-water mark, not this request's.
@@ -110,7 +133,7 @@ class PayloadBuilder
     }
 
     /** @return array<string, mixed> */
-    private function component(RequestState $state, ComponentRecord $record): array
+    private function component(RequestState $state, ComponentRecord $record, ?QueryLedger $ledger): array
     {
         $out = ['id' => mb_substr($record->id, 0, 256)];
         if ($record->name !== null) {
@@ -131,7 +154,30 @@ class PayloadBuilder
             }
         }
 
+        if ($ledger !== null) {
+            [$rows, $cut] = QueryEmitter::rows($ledger, $record->id);
+            if ($rows !== []) {
+                $out['queries'] = $rows;
+            }
+            if ($cut) {
+                $out['truncated'] = true;
+            }
+        }
+
         return $out;
+    }
+
+    /** @return list<string> */
+    private function unrecordedOwners(RequestState $state, ?QueryLedger $ledger): array
+    {
+        $owners = [];
+        foreach ($ledger === null ? [] : $ledger->rows as $row) {
+            if ($row->owner !== null && ! isset($state->components[$row->owner])) {
+                $owners[$row->owner] = true;
+            }
+        }
+
+        return array_keys($owners);
     }
 
     /** @return array<string, array{code: string, reason: string}> */
@@ -140,6 +186,9 @@ class PayloadBuilder
         $notes = [];
         foreach ($this->app->make(BootDiagnostics::class)->disabled() as $collector => $note) {
             $notes['boot|'.$collector] = ['code' => 'collector_disabled', 'reason' => mb_substr("{$collector}: {$note}", 0, 1024)];
+        }
+        foreach ($this->app->make(CredentialTables::class)->invalid() as $entry) {
+            $notes['invalid|'.$entry] = ['code' => 'withheld_table_invalid', 'reason' => mb_substr("withheld_tables entry ignored, not a table name: {$entry}", 0, 1024)];
         }
 
         return $notes + $state->notes;

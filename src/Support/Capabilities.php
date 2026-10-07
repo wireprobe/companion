@@ -29,18 +29,30 @@ class Capabilities
         return $this->livewire() !== null && method_exists($this->livewire(), 'current');
     }
 
-    /** Livewire 4's resolver for single- and multi-file component sources. */
-    public function livewireFinder(): ?object
+    /**
+     * Livewire 4's resolver for single- and multi-file component sources: the
+     * one its own Factory uses, multi-file first. Null where it does not exist.
+     *
+     * @return (\Closure(string): ?string)|null
+     */
+    public function livewireSourceResolver(): ?\Closure
     {
         if (! $this->app->bound('livewire.finder')) {
             return null;
         }
 
         $finder = $this->app->make('livewire.finder');
+        if (! is_object($finder)
+            || ! method_exists($finder, 'resolveSingleFileComponentPath')
+            || ! method_exists($finder, 'resolveMultiFileComponentPath')) {
+            return null;
+        }
 
-        return is_object($finder)
-            && method_exists($finder, 'resolveSingleFileComponentPath')
-            && method_exists($finder, 'resolveMultiFileComponentPath') ? $finder : null;
+        return function (string $name) use ($finder): ?string {
+            $path = $finder->resolveMultiFileComponentPath($name) ?: $finder->resolveSingleFileComponentPath($name);
+
+            return is_string($path) && $path !== '' ? $path : null;
+        };
     }
 
     public function octane(): bool

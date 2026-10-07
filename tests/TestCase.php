@@ -5,6 +5,7 @@ namespace Wireprobe\Companion\Tests;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Wireprobe\Companion\Tests\Fixtures\FixtureServiceProvider;
+use Wireprobe\Companion\Tests\Fixtures\Queries\User;
 use Wireprobe\Companion\WireprobeServiceProvider;
 
 abstract class TestCase extends Orchestra
@@ -71,6 +72,9 @@ abstract class TestCase extends Orchestra
     {
         // The web group encrypts cookies; Testbench's skeleton ships no key.
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('w', 32)));
+        $app['config']->set('database.default', 'testing');
+        $app['config']->set('database.connections.testing', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+        $app['config']->set('auth.providers.users.model', User::class);
 
         if (self::$bootEnvironment !== null) {
             $app['env'] = self::$bootEnvironment;

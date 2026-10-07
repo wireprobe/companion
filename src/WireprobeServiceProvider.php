@@ -3,6 +3,7 @@
 namespace Wireprobe\Companion;
 
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\ServiceProvider;
@@ -14,10 +15,13 @@ use Wireprobe\Companion\Channels\WorkerBoundary;
 use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Collectors\Guard;
 use Wireprobe\Companion\Collectors\LifecycleCollector;
+use Wireprobe\Companion\Collectors\QueryCollector;
 use Wireprobe\Companion\Console\StatusCommand;
 use Wireprobe\Companion\Console\StatusReport;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Queries\CredentialTables;
+use Wireprobe\Companion\Queries\OriginResolver;
 use Wireprobe\Companion\Support\BootDiagnostics;
 use Wireprobe\Companion\Support\Capabilities;
 
@@ -33,6 +37,8 @@ class WireprobeServiceProvider extends ServiceProvider
         $this->app->singleton(PayloadBuilder::class);
         $this->app->singleton(Capabilities::class);
         $this->app->singleton(Guard::class);
+        $this->app->singleton(CredentialTables::class);
+        $this->app->singleton(OriginResolver::class);
 
         // Per-request: flushed by Octane between requests, and forgotten at the
         // request boundary by the document channel (the per-request rule).
@@ -105,6 +111,9 @@ class WireprobeServiceProvider extends ServiceProvider
         }
 
         $this->app->make(LifecycleCollector::class)->register($listen, $before);
+
+        $collector = $this->app->make(QueryCollector::class);
+        $this->app->make('events')->listen(QueryExecuted::class, [$collector, 'record']);
     }
 
     /**

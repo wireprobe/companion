@@ -1,0 +1,126 @@
+<?php
+
+namespace Wireprobe\Companion\Tests\Fixtures\Queries;
+
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+use Wireprobe\Companion\Tests\Fixtures\ProbeJob;
+
+/** A parent: a repeated identical lookup in mount, a query built in render(), a lazy load in its template, five children. */
+class Fleet extends Component
+{
+    public function mount(): void
+    {
+        foreach (range(1, 3) as $i) {
+            DB::table('settings')->where('key', 'locale')->value('value');
+        }
+    }
+
+    public function render(): View
+    {
+        return view('fixtures::fleet', ['ships' => Ship::query()->orderBy('id')->get()]); // @phpstan-ignore argument.type
+    }
+}
+
+/** A child: loads its own ship (an N+1 across components) and repeats one identical lookup. */
+class ShipCard extends Component
+{
+    public string $name = '';
+
+    public function mount(int $shipId): void
+    {
+        $this->name = (string) Ship::query()->find($shipId)?->name;
+        DB::table('settings')->where('key', 'theme')->value('value');
+    }
+
+    public function render(): string
+    {
+        return '<span>{{ $name }}</span>';
+    }
+}
+
+/** Updates and actions, each with its own query pattern. */
+class Dock extends Component
+{
+    public Ship $ship;
+
+    public string $filter = '';
+
+    public function mount(int $shipId = 1): void
+    {
+        $this->ship = Ship::query()->findOrFail($shipId);
+    }
+
+    public function updatedFilter(): void
+    {
+        Crew::query()->where('name', 'like', "%{$this->filter}%")->count();
+    }
+
+    /** An N+1, a raw statement with an inlined string, fifty values of one shape. */
+    public function audit(): void
+    {
+        foreach (Ship::query()->orderBy('id')->get() as $ship) {
+            $ship->crews()->count();
+        }
+        foreach (['Aurora', 'Borealis', 'Aurora'] as $name) {
+            DB::select("select * from ships where name = '".$name."'");
+        }
+        foreach (range(1, 50) as $id) {
+            DB::table('crews')->where('id', $id)->exists();
+        }
+    }
+
+    /** Framework credential tables: the cache and the queue, on the database drivers. */
+    public function provision(): void
+    {
+        Cache::put('fixture-key', 'value', 60);
+        ProbeJob::dispatch();
+    }
+
+    /** An application's own table, named in withheld_tables. */
+    public function keys(): void
+    {
+        DB::table('api_keys')->where('owner', 'ops')->value('secret');
+        DB::table('ships')->join('api_keys', 'api_keys.owner', '=', 'ships.name')->count();
+        DB::table('ships')->whereIn('name', DB::table('api_keys')->select('owner'))->count();
+        DB::select("select * from api_keys where secret = 'sk-test'");
+        DB::table('posts')->where('id', 1)->value('token');
+    }
+
+    /** Credential columns: a remember-me login and a logout write the remember token. */
+    public function login(): void
+    {
+        Auth::login(User::query()->firstOrFail(), true);
+        Auth::logout();
+    }
+
+    /** A registration writes the password hash. */
+    public function register(): void
+    {
+        User::query()->create(['name' => 'New', 'email' => 'new@example.test', 'password' => 'hashed']);
+        User::query()->where('email', 'new@example.test')->first();
+    }
+
+    public function render(): string
+    {
+        return '<div>{{ $ship->name }} {{ $filter }}</div>';
+    }
+}
+
+/** A component whose template is an inline string: Livewire compiles it from storage. */
+class InlineCrew extends Component
+{
+    public function render(): string
+    {
+        return <<<'BLADE'
+            <div>
+                @foreach (\Wireprobe\Companion\Tests\Fixtures\Queries\Ship::query()->limit(2)->get() as $ship)
+                    <span>{{ $ship->crews->count() }}</span>
+                @endforeach
+            </div>
+            BLADE;
+    }
+}

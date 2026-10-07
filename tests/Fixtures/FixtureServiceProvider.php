@@ -7,6 +7,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Wireprobe\Companion\Queries\OriginResolver;
 
 /** The application side of the tests: a component, a page, and one route per response kind. */
 class FixtureServiceProvider extends ServiceProvider
@@ -21,6 +22,21 @@ class FixtureServiceProvider extends ServiceProvider
         Livewire::component('fixture-editor', Lifecycle\Editor::class);
         Livewire::component('fixture-panel', Lifecycle\Panel::class);
         Livewire::component('fixture-badge', Lifecycle\Badge::class);
+        Livewire::component('fixture-fleet', Queries\Fleet::class);
+        Livewire::component('fixture-ship-card', Queries\ShipCard::class);
+        Livewire::component('fixture-dock', Queries\Dock::class);
+        Livewire::component('fixture-inline-crew', Queries\InlineCrew::class);
+
+        Queries\Database::create();
+
+        // Origins are relative to the project root. Here the "project" is tests/Fixtures,
+        // so the test harness itself sits outside it, as Laravel's front controller does.
+        $this->app->make(OriginResolver::class)->setRoot(__DIR__);
+
+        // Livewire 4: a single-file component in a location of our own.
+        if (method_exists(Livewire::getFacadeRoot(), 'addLocation')) {
+            Livewire::addLocation(viewPath: __DIR__.'/sfc');
+        }
         $this->loadViewsFrom(__DIR__.'/views', 'fixtures');
 
         Route::middleware('web')->group(function () {

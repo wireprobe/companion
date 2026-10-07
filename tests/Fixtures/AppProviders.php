@@ -3,11 +3,15 @@
 namespace Wireprobe\Companion\Tests\Fixtures;
 
 use Closure;
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Wireprobe\Companion\Collectors\QueryCollector;
 use Wireprobe\Companion\Payload\PayloadBuilder;
 use Wireprobe\Companion\Support\Capabilities;
 
@@ -79,5 +83,23 @@ class NoBeforeCapabilities extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Capabilities::class, NarrowCapabilities::class);
+    }
+}
+
+/** A queued job, to put the queue's table in the request. */
+class ProbeJob implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+
+    public function handle(): void {}
+}
+
+/** Lowers the per-request backtrace cap to two. */
+class TwoBacktraces extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->when(QueryCollector::class)->needs('$backtraceCap')->give(fn () => 2);
     }
 }

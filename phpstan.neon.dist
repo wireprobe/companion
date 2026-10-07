@@ -13,6 +13,8 @@ parameters:
         - tests/TestCase.php
         - tests/Helpers.php
         - tests/Fixtures
+    excludePaths:
+        - tests/Fixtures/sfc
     # The Pest test files are left out: PHPStan reads `$this` in a Pest closure
     # as Pest's TestCall, not the bound TestCase.
     ignoreErrors:

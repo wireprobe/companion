@@ -35,7 +35,7 @@ final class RequestState
     public array $effects = [];
 
     /** The query collector's ledger, created on its first query. */
-    public ?object $queries = null;
+    public ?QueryLedger $queries = null;
 
     public function component(string $id): ?ComponentRecord
     {

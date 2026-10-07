@@ -27,7 +27,9 @@
         "files": [
             "tests/Helpers.php",
             "tests/Fixtures/AppProviders.php",
-            "tests/Fixtures/Lifecycle/Components.php"
+            "tests/Fixtures/Lifecycle/Components.php",
+            "tests/Fixtures/Queries/Database.php",
+            "tests/Fixtures/Queries/Components.php"
         ]
     },
     "extra": {
