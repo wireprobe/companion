@@ -179,6 +179,14 @@ class Overflow extends Component
         }
     }
 
+    /** Two thousand distinct shapes: the shapes and backtrace caps bound the cost. */
+    public function manyShapes(): void
+    {
+        foreach (range(1, 2000) as $i) {
+            DB::select("select {$i} as n");
+        }
+    }
+
     /** Sixty shapes of twenty long values each: far past the payload's size cap. */
     public function bulk(): void
     {

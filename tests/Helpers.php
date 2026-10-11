@@ -199,3 +199,26 @@ function componentNamed(array $payload, string $name): array
 
     throw new RuntimeException("no component named {$name} in the payload");
 }
+
+/**
+ * A Livewire update without assertions on the payload, for measurements.
+ *
+ * @param  list<string>  $calls
+ */
+function updateFromSnapshotRaw(TestCase $test, string $snapshot, array $calls = []): void
+{
+    $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
+
+    $test->withoutMiddleware(array_filter([
+        'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
+        'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
+        'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
+    ], 'class_exists'))
+        ->withHeaders(['X-Livewire' => '1'])
+        ->postJson($path, ['components' => [[
+            'snapshot' => $snapshot,
+            'updates' => (object) [],
+            'calls' => array_map(fn (string $method) => ['path' => '', 'method' => $method, 'params' => []], $calls),
+        ]]])
+        ->assertOk();
+}

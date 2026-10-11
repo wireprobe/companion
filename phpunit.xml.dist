@@ -14,7 +14,15 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Overhead">
+            <directory>tests/Overhead</directory>
+        </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>overhead</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>src</directory>

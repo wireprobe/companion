@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# The companion's per-request overhead, off vs local vs gate-refused (M6.2 §6):
+# each configuration in its own PHP process, medians of 40 requests, then a table.
+# Usage: scripts/overhead [8.2-8.5]  (memory_reset_peak_usage() needs 8.2+)
+#
+# The budget, enforced (exit 1 when exceeded), for the companion collecting —
+# emitting (local) or refused by the gate — against the companion off:
+#   an ordinary request (a page, an update of up to ~100 queries): +2 ms, +2 MiB
+#   a pathological one (thousands of queries):                     +25 ms, +8 MiB
+# Measured without opcache, so class code counts toward memory; see the M6.2 brief.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+version="${1:-${WIREPROBE_PHP:-8.3}}"
+
+scripts/run "$version" composer update --no-interaction --no-progress -q
+for config in off local refused; do
+  scripts/run "$version" env OVERHEAD_CONFIG="$config" vendor/bin/pest --group=overhead --testsuite=Overhead > /dev/null
+done
+
+scripts/run "$version" php -r '
+$r = []; foreach (["off", "local", "refused"] as $c) { $r[$c] = json_decode(file_get_contents("build/overhead-$c.json"), true); }
+printf("%-38s %9s %9s %9s | %11s %11s\n", "PHP {$r["off"]["php"]}, Laravel {$r["off"]["laravel"]}", "off ms", "local ms", "refused ms", "local KiB", "refused KiB");
+$over = 0; $i = 0;
+foreach ($r["off"]["results"] as $label => $off) {
+    $local = $r["local"]["results"][$label]["local"]; $refused = $r["refused"]["results"][$label]["refused"]; $o = $off["off"];
+    [$maxMs, $maxKiB] = $i++ < 2 ? [2.0, 2048] : [25.0, 8192];
+    $verdict = "ok";
+    foreach ([$local, $refused] as $m) {
+        if ($m["ms"] - $o["ms"] > $maxMs || ($m["peak"] - $o["peak"]) / 1024 > $maxKiB) { $verdict = "OVER BUDGET"; $over++; }
+    }
+    printf("%-38s %9.2f %9.2f %9.2f | %+11.0f %+11.0f  %s (+%.0f ms, +%d KiB)\n", $label, $o["ms"], $local["ms"], $refused["ms"],
+        ($local["peak"] - $o["peak"]) / 1024, ($refused["peak"] - $o["peak"]) / 1024, $verdict, $maxMs, $maxKiB);
+}
+exit($over > 0 ? 1 : 0);'

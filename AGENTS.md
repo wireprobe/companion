@@ -57,6 +57,7 @@ scripts/run [8.x] <cmd> …    # any command in the image
 scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
 scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a command against Testbench's app
 scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status     # this package in the extension's demos
+scripts/overhead [8.2-8.5]   # per-request cost, off vs local vs gate-refused; exits 1 over budget
 ```
 
 The overlay never changes a tracked file of the extension repository (its rule 12): the
