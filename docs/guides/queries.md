@@ -60,6 +60,9 @@ Twelve executions for six values, in the template: **N+1-shaped**, and each valu
 
 - `render` — the lazy load is in the template.
 - `hydrate` — a model-bound public property is re-queried on every update, and what to do about it.
+  **Except on Livewire 4 with PHP 8.4+:** there Livewire restores the model as a lazy proxy, so its
+  query runs where the property is first *used* — often `render` — and not at all on an update
+  that never touches it. The row's `phase` says which; the advice changes with it.
 - `update` — an `updating*` / `updated*` hook.
 - `mount`, `call` — the component's own code.
 

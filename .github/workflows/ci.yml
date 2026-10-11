@@ -1,6 +1,7 @@
 # A thin wrapper: every job calls the same script a developer runs locally,
-# unchanged, in the same Docker image. Nothing is defined here that the
-# scripts do not already do.
+# unchanged, in the same Docker images. Nothing here does anything the scripts
+# do not already do (M6.2 decision C). No remote exists yet; this file is ready
+# for the day one does.
 name: CI
 
 on:
@@ -13,7 +14,76 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3']
+        php: ['8.2', '8.3']
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check ${{ matrix.php }}
+
+  grid:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        row:
+          - l10-php8.1-lw3.8.10
+          - l10-php8.1-lw4.4.7
+          - l10-php8.1-lw3.4.5
+          - l10-php8.3-lw3.8.10
+          - l10-php8.3-lw4.4.7
+          - l11-php8.2-lw3.8.10
+          - l11-php8.2-lw4.4.7
+          - l11-php8.2-lw3.4.5
+          - l11-php8.4-lw3.8.10
+          - l11-php8.4-lw4.4.7
+          - l12-php8.2-lw3.8.10
+          - l12-php8.2-lw4.4.7
+          - l12-php8.5-lw3.8.10
+          - l12-php8.5-lw4.4.7
+          - l13-php8.3-lw3.8.10
+          - l13-php8.3-lw4.4.7
+          - l13-php8.5-lw3.8.10
+          - l13-php8.5-lw4.4.7
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/grid ${{ matrix.row }} | tee result.txt && grep -q '^PASS' result.txt
+
+  skeleton:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane:
+          - '10 3.8.10 8.1'
+          - '10 4.4.7 8.1'
+          - '10 3.8.10 8.3'
+          - '10 4.4.7 8.3'
+          - '11 3.8.10 8.2'
+          - '11 4.4.7 8.2'
+          - '12 3.8.10 8.2'
+          - '12 4.4.7 8.2'
+          - '13 3.8.10 8.3'
+          - '13 4.4.7 8.3'
+          - '13 3.8.10 8.5'
+          - '13 4.4.7 8.5'
+    steps:
+      - uses: actions/checkout@v4
+      # The verifier runs with the package's own vendor/ on PHP 8.3.
+      - run: scripts/composer 8.3 install --no-interaction --no-progress
+      - run: scripts/skeleton ${{ matrix.lane }}
+
+  octane:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ['frankenphp 3.8.10', 'frankenphp 4.4.7', 'swoole 4.4.7']
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/composer 8.3 install --no-interaction --no-progress
+      - run: scripts/octane ${{ matrix.lane }}
+
+  overhead:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/overhead 8.3

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# An Octane worker lane (M6.2 §8): a real Octane worker (one worker, real HTTP)
+# over a generated skeleton. Testbench only simulates a worker; this does not.
+#   frankenphp — PHP 8.3, Laravel 13: the lifecycle every Octane driver shares
+#   swoole     — PHP 8.1, Laravel 10: decision E's omit-with-a-note branch
+#
+# Usage: scripts/octane frankenphp|swoole <livewire-version>
+#        scripts/octane --all     frankenphp × 3.8.10 and 4.4.7, swoole × 4.4.7
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# shellcheck source=lib/skeleton.sh
+source scripts/lib/skeleton.sh
+
+octane_lane() {
+  local driver="$1" livewire="$2"
+  local laravel php mode command
+  if [[ "$driver" == frankenphp ]]; then
+    laravel=13 php=8.3 mode=reset
+    command="php artisan octane:frankenphp --host=127.0.0.1 --port=8000 --workers=1 --max-requests=1000"
+  else
+    laravel=10 php=8.1 mode=no-reset
+    command="php artisan octane:start --server=swoole --host=127.0.0.1 --port=8000 --workers=1 --task-workers=0 --max-requests=1000"
+  fi
+  local name="octane-${driver}-lw${livewire}" dir="build/octane/octane-${driver}-lw${livewire}"
+  local image="wireprobe-companion-octane-${driver}" container="wireprobe-octane-${driver}-${livewire//./-}"
+
+  {
+    echo "== $name"
+    docker image inspect "$image" > /dev/null 2>&1 || docker build -q -t "$image" -f "docker/octane/${driver}.Dockerfile" docker/octane > /dev/null
+    make_skeleton "$laravel" "$livewire" "$php" "$dir" laravel/octane
+    cp tests/Skeleton/octane/OctaneProbeServiceProvider.php "$dir/app/Providers/"
+    if [[ -f "$dir/bootstrap/providers.php" ]]; then
+      sed -i 's/^];/    App\\Providers\\OctaneProbeServiceProvider::class,\n];/' "$dir/bootstrap/providers.php"
+    else
+      sed -i 's/App\\Providers\\RouteServiceProvider::class,/App\\Providers\\RouteServiceProvider::class,\n        App\\Providers\\OctaneProbeServiceProvider::class,/' "$dir/config/app.php"
+    fi
+
+    docker rm -f "$container" > /dev/null 2>&1 || true
+    docker run -d --name "$container" --user "$(id -u):$(id -g)" -v "$PWD:/app" -w "/app/$dir" \
+      -e XDG_CONFIG_HOME=/tmp/caddy-config -e XDG_DATA_HOME=/tmp/caddy-data "$image" sh -c "$command" > /dev/null
+    for _ in $(seq 1 30); do
+      docker exec "$container" php -r 'exit(@file_get_contents("http://127.0.0.1:8000/up") === false ? 1 : 0);' 2> /dev/null && break
+      sleep 1
+    done
+    docker exec -w "/app/$dir" "$container" php /app/tests/Skeleton/octane/client.php
+    docker logs "$container" 2>&1 | tail -5
+    docker rm -f "$container" > /dev/null
+  } > "$dir.log" 2>&1 < /dev/null || { echo "FAIL $name (setup; see $dir.log)"; docker rm -f "$container" > /dev/null 2>&1; return 1; }
+
+  scripts/run 8.3 php tests/Skeleton/octane/verify.php "$dir" "$mode" < /dev/null | tee -a "$dir.log"
+}
+
+mkdir -p build/octane
+export_package
+
+if [[ "${1:-}" == "--all" ]]; then
+  status=0
+  for spec in "frankenphp 3.8.10" "frankenphp 4.4.7" "swoole 4.4.7"; do
+    # shellcheck disable=SC2086
+    octane_lane $spec || status=1
+  done
+  exit $status
+fi
+
+[[ $# -eq 2 ]] || { echo "usage: scripts/octane frankenphp|swoole <livewire-version> | --all" >&2; exit 64; }
+octane_lane "$1" "$2"

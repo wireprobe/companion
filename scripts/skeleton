@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# A generated-skeleton conformance lane (M6.2 §8): a fresh `laravel/laravel`
+# skeleton at the Laravel major under test, on the given PHP, with the Livewire
+# release under test and this package required through a path repository (an
+# export of composer.json, config/ and src/), plus a small fixture overlay. It
+# boots, serves one page and one Livewire update, and the payloads are verified
+# against the vendored schema. Nothing is committed; the skeleton is rebuilt
+# every run.
+#
+# Usage: scripts/skeleton <laravel-major> <livewire-version> <php>
+#        scripts/skeleton --all        the twelve lanes (decision B)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Decision B: both PHP ends for Laravel 10 and 13, the floor for 11 and 12, each × both majors.
+LANES=(
+  "10 3.8.10 8.1" "10 4.4.7 8.1" "10 3.8.10 8.3" "10 4.4.7 8.3"
+  "11 3.8.10 8.2" "11 4.4.7 8.2"
+  "12 3.8.10 8.2" "12 4.4.7 8.2"
+  "13 3.8.10 8.3" "13 4.4.7 8.3" "13 3.8.10 8.5" "13 4.4.7 8.5"
+)
+# shellcheck source=lib/skeleton.sh
+source scripts/lib/skeleton.sh
+
+lane() {
+  local laravel="$1" livewire="$2" php="$3"
+  local name="l${laravel}-lw${livewire}-php${php}"
+  local dir="build/skeletons/$name"
+
+  {
+    echo "== $name"
+    make_skeleton "$laravel" "$livewire" "$php" "$dir"
+    scripts/run "$php" sh -c "cd $dir && php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 & sleep 2; cd $dir && php /app/tests/Skeleton/client.php"
+  } > "$dir.log" 2>&1 < /dev/null || { echo "FAIL $name (setup; see $dir.log)"; return 1; }
+
+  scripts/run 8.3 php tests/Skeleton/verify.php "$dir" < /dev/null | tee -a "$dir.log"
+}
+
+mkdir -p build/skeletons
+export_package
+
+if [[ "${1:-}" == "--all" ]]; then
+  status=0
+  for spec in "${LANES[@]}"; do
+    # shellcheck disable=SC2086
+    lane $spec || status=1
+  done
+  exit $status
+fi
+
+if [[ $# -ne 3 ]]; then
+  echo "usage: scripts/skeleton <laravel-major> <livewire-version> <php> | --all" >&2
+  exit 64
+fi
+lane "$1" "$2" "$3"

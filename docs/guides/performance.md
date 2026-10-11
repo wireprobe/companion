@@ -35,7 +35,9 @@ and an update of the first one — no property update, no action, so neither pha
 ## 3. A slow phase points at code
 
 - Hydrate → model-bound public properties re-queried on every update; the alternatives (an id and
-  a computed property, `#[Locked]`).
+  a computed property, `#[Locked]`). On Livewire 4 with PHP 8.4+ the model is restored lazily, so
+  that query moves to the phase that first uses the property — Hydrate gets shorter, and the phase
+  that touches the model pays for it.
 - Updates → `updating*` / `updated*` hooks.
 - Actions → the method itself.
 - Render minus View → queries built in `render()`.

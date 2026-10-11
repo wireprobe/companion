@@ -32,7 +32,10 @@ the Livewire update response and in a `data-wireprobe` block on full page loads.
    lifecycles, "disabled" flags and the payload under construction are bound with `scoped()`,
    kept on the request, or reset at Octane's `RequestReceived`: under a long-running worker
    the application outlives the request. Boot-time facts (capability checks, boot-time
-   disablements, registered listeners) are the only process-wide state.
+   disablements, registered listeners) are the only process-wide state. **And anything
+   per-request resolves through `Support\Current`** (the container handling this request):
+   Octane runs each request on a sandbox clone, so an `Application` captured at boot is the
+   wrong container for request state — Testbench cannot show this; the Octane lanes do.
 7. Naming: "Wireprobe" in prose, `wireprobe` in identifiers, `Wireprobe\` namespace,
    `__wireprobe` payload key. Never "WireProbe". "Livewire" only descriptively.
 
@@ -58,6 +61,9 @@ scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
 scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a command against Testbench's app
 scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status     # this package in the extension's demos
 scripts/overhead [8.2-8.5]   # per-request cost, off vs local vs gate-refused; exits 1 over budget
+scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floor/ceiling × Livewire 3.8.10/4.4.7 (+ the 3.4.5 floor)
+scripts/skeleton <laravel> <livewire> <php> | --all   # a generated laravel/laravel skeleton, real HTTP, payloads verified
+scripts/octane frankenphp|swoole <livewire> | --all   # a real Octane worker: peak reset, leak test, one registration per worker
 ```
 
 The overlay never changes a tracked file of the extension repository (its rule 12): the
