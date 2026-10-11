@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Wireprobe\Companion\Console\StatusReport;
@@ -144,7 +143,7 @@ it('still answers when disabled, with nothing of the package in the request path
     useEnvironment('local');
     setEnabled(false);
 
-    $global = app(Kernel::class)->getGlobalMiddleware();
+    $global = globalMiddleware();
     expect(array_filter($global, fn ($m) => str_starts_with($m, 'Wireprobe\\')))->toBe([])
         ->and(status())->toContain('WIREPROBE_ENABLED is false')
         ->and(aboutWireprobe()['verdict'])->toBe('emits nothing (disabled)');

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Auth\GenericUser;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\TestResponse;
@@ -107,11 +108,7 @@ function livewireUpdate(TestCase $test, array $headers = []): TestResponse // @p
     $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
 
     return $test
-        ->withoutMiddleware(array_filter([
-            'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
-            'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
-            'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
-        ], 'class_exists'))
+        ->withoutMiddleware(csrfMiddleware())
         ->withHeaders(['X-Livewire' => '1'] + $headers)
         ->postJson($path, [
             'components' => [[
@@ -129,6 +126,8 @@ function livewireUpdate(TestCase $test, array $headers = []): TestResponse // @p
 function bootPayload(TestCase $test, string $name, array $params = []): array
 {
     app('livewire')->flushState();
+    // Garbage earlier tests left behind must not be collected inside the measured request.
+    gc_collect_cycles();
     $html = (string) $test->get('/component/'.$name.($params ? '?'.http_build_query($params) : ''))->assertOk()->getContent();
     $payload = documentPayload($html);
     expect($payload)->not->toBeNull('the page carried no payload');
@@ -147,6 +146,8 @@ function bootPayload(TestCase $test, string $name, array $params = []): array
 function updatePayload(TestCase $test, string $name, array $updates = [], array $calls = []): array
 {
     app('livewire')->flushState();
+    // Garbage earlier tests left behind must not be collected inside the measured request.
+    gc_collect_cycles();
     $html = (string) $test->get('/component/'.$name)->getContent();
     preg_match('#wire:snapshot="([^"]+)"#', $html, $snapshot);
 
@@ -166,11 +167,7 @@ function updateFromSnapshot(TestCase $test, string $snapshot, array $updates = [
     $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
 
     $json = $test
-        ->withoutMiddleware(array_filter([
-            'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
-            'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
-            'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
-        ], 'class_exists'))
+        ->withoutMiddleware(csrfMiddleware())
         ->withHeaders(['X-Livewire' => '1'])
         ->postJson($path, ['components' => [[
             'snapshot' => $snapshot,
@@ -209,11 +206,7 @@ function updateFromSnapshotRaw(TestCase $test, string $snapshot, array $calls = 
 {
     $path = parse_url((string) app('livewire')->getUpdateUri(), PHP_URL_PATH) ?: '/livewire/update';
 
-    $test->withoutMiddleware(array_filter([
-        'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
-        'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
-        'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
-    ], 'class_exists'))
+    $test->withoutMiddleware(csrfMiddleware())
         ->withHeaders(['X-Livewire' => '1'])
         ->postJson($path, ['components' => [[
             'snapshot' => $snapshot,
@@ -221,4 +214,40 @@ function updateFromSnapshotRaw(TestCase $test, string $snapshot, array $calls = 
             'calls' => array_map(fn (string $method) => ['path' => '', 'method' => $method, 'params' => []], $calls),
         ]]])
         ->assertOk();
+}
+
+/**
+ * The CSRF middleware of every Laravel major the grid runs: 13's
+ * PreventRequestForgery, 11–12's ValidateCsrfToken, and 10's VerifyCsrfToken
+ * with Testbench's own subclass of it.
+ *
+ * @return list<string>
+ */
+function csrfMiddleware(): array
+{
+    return array_values(array_filter([
+        'Illuminate\Foundation\Http\Middleware\PreventRequestForgery',
+        'Illuminate\Foundation\Http\Middleware\ValidateCsrfToken',
+        'Illuminate\Foundation\Http\Middleware\VerifyCsrfToken',
+        'Orchestra\Testbench\Http\Middleware\VerifyCsrfToken',
+    ], 'class_exists'));
+}
+
+/**
+ * Livewire 4 on PHP 8.4+ restores a model-bound property as a native lazy proxy:
+ * its query runs on first use, in that phase, not at hydrate (Livewire's IsLazy).
+ */
+function restoresModelsLazily(): bool
+{
+    return PHP_VERSION_ID >= 80400 && trait_exists('Livewire\Features\SupportModels\IsLazy');
+}
+
+/** @return list<string> the HTTP kernel's global middleware — Laravel 10's kernel has no getGlobalMiddleware() */
+function globalMiddleware(): array
+{
+    $kernel = app(Kernel::class);
+
+    return array_values(method_exists($kernel, 'getGlobalMiddleware') // @phpstan-ignore function.alreadyNarrowedType (absent on Laravel 10)
+        ? $kernel->getGlobalMiddleware()
+        : (fn () => $this->middleware)->call($kernel));
 }

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Queue\Events\JobQueued;
 use Wireprobe\Companion\Tests\Fixtures\ProbeJob;
 use Wireprobe\Companion\Tests\Fixtures\ProbeNotification;
 
@@ -45,7 +46,9 @@ describe('effects', function () {
         $effects = componentNamed(updatePayload($this, 'fixture-outbox', calls: ['send']), 'fixture-outbox')['effects'];
         $byType = collect($effects)->groupBy('type');
 
-        expect($byType['job'][0])->toBe(['type' => 'job', 'name' => ProbeJob::class, 'queue' => 'mail'])
+        // Laravel 10's JobQueued has no queue property, so no queue is reported there.
+        $queue = property_exists(JobQueued::class, 'queue') ? ['queue' => 'mail'] : [];
+        expect($byType['job'][0])->toBe(['type' => 'job', 'name' => ProbeJob::class] + $queue)
             ->and($byType['notification'][0]['name'])->toBe(ProbeNotification::class)
             ->and($byType['mail'])->not->toBeEmpty()
             ->and(json_encode($effects))->not->toContain('crew@example.test')->not->toContain('probe</p>');

@@ -46,6 +46,6 @@ it('leaves a persistent-middleware query at request level on an update', functio
     $gate = fn (array $rows) => collect($rows)->filter(fn ($r) => in_array('gate-check', collect($r['variants'] ?? [])->flatMap(fn ($v) => $v['bindings'])->all(), true));
     expect($gate($payload['queries'] ?? []))->toHaveCount(1)
         ->and($gate(componentNamed($payload, 'fixture-dock')['queries'] ?? []))->toHaveCount(0)
-        // …and the restoration query is still the component's.
-        ->and(collect(componentNamed($payload, 'fixture-dock')['queries'])->firstWhere('phase', 'hydrate'))->not->toBeNull();
+        // …and the restoration query is still the component's (in hydrate, or where first used when lazy).
+        ->and(collect(componentNamed($payload, 'fixture-dock')['queries'])->firstWhere('phase', restoresModelsLazily() ? 'render' : 'hydrate'))->not->toBeNull();
 });

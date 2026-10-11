@@ -74,10 +74,12 @@ describe('a page — rows, attribution and the rollup', function () {
 });
 
 describe('an update — phases, grouping and caps', function () {
-    it('attributes the restoration query to its component, in hydrate', function () {
+    it('attributes the restoration query to its component, in hydrate — or where first used, when lazy', function () {
         $dock = componentNamed(updatePayload($this, 'fixture-dock'), 'fixture-dock');
 
-        expect(rowLike($dock['queries'], '"ships" where "ships"."id"'))->toMatchArray(['phase' => 'hydrate', 'count' => 1]);
+        // The template reads $ship->name, so a lazily restored model is loaded in render.
+        expect(rowLike($dock['queries'], '"ships" where "ships"."id"'))
+            ->toMatchArray(['phase' => restoresModelsLazily() ? 'render' : 'hydrate', 'count' => 1]);
     });
 
     it('names the update phase for an updated* hook', function () {

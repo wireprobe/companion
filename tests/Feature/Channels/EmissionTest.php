@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +27,7 @@ function emitted(TestCase $test): array
 
 function companionRegistered(): bool
 {
-    $middleware = app(Kernel::class)->getGlobalMiddleware();
+    $middleware = globalMiddleware();
     $listeners = Event::getRawListeners()[RequestHandled::class] ?? [];
 
     return in_array(DocumentChannel::class, $middleware, true)
@@ -107,7 +106,7 @@ describe('a disabled install', function () {
     it('registers both when enabled, and the middleware outermost', function () {
         $this->bootWith(environment: 'local', appProviders: [AppPrependsMiddleware::class]);
 
-        $global = app(Kernel::class)->getGlobalMiddleware();
+        $global = globalMiddleware();
         expect(companionRegistered())->toBeTrue()
             ->and($global[0])->toBe(DocumentChannel::class);
     });

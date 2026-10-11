@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# The Testbench grid (M6.2 §8): every Laravel major on its PHP floor and
+# ceiling, against both Livewire majors at the demo pins, plus the derived
+# Livewire 3.x floor where it installs. Each row is its own copy of the
+# package with its own vendor/, so rows never share a resolution.
+#
+# Usage: scripts/grid [row ...]      no rows = all; `scripts/grid --list` names them
+#        GRID_JOBS=4 scripts/grid    rows in parallel (default 3)
+#
+# Laravel 10 and 11: every release of both lines is blocked by Composer's
+# security-advisory policy — four laravel/framework advisories with no fixed
+# 10.x/11.x release (M6.2 unit 1, pin 8). The narrowest opt-out is to ignore
+# exactly those four IDs, in this copy only; nothing else is relaxed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Each row ignores exactly the advisories that block it, and no others:
+#  - Laravel 10/11: four laravel/framework advisories, no fixed 10.x/11.x release.
+#  - PHP 8.1: Pest 2.34 (the last Pest for 8.1) needs PHPUnit 10.5 before 10.5.62, which
+#    one PHPUnit advisory blocks — a test-runner advisory, dev-only.
+#  - Livewire 3.4.5 (the derived floor): four livewire/livewire advisories; the floor is
+#    still a release an application can be locked to, so it is tested.
+L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq"'
+PHP81_ADVISORIES='"PKSA-z3gr-8qht-p93v"'
+LW345_ADVISORIES='"PKSA-bgw4-5zmg-2njg","PKSA-g5js-3ypd-k2kr","PKSA-9tny-xycd-bd72","PKSA-zng9-t7vy-y8kf"'
+
+# row: name php laravel testbench livewire
+ROWS=(
+  "l10-php8.1-lw3.8.10 8.1 ^10.0 ^8.0 3.8.10"
+  "l10-php8.1-lw4.4.7  8.1 ^10.0 ^8.0 4.4.7"
+  "l10-php8.1-lw3.4.5  8.1 ^10.0 ^8.0 3.4.5"
+  "l10-php8.3-lw3.8.10 8.3 ^10.0 ^8.0 3.8.10"
+  "l10-php8.3-lw4.4.7  8.3 ^10.0 ^8.0 4.4.7"
+  "l11-php8.2-lw3.8.10 8.2 ^11.0 ^9.0 3.8.10"
+  "l11-php8.2-lw4.4.7  8.2 ^11.0 ^9.0 4.4.7"
+  "l11-php8.2-lw3.4.5  8.2 ^11.0 ^9.0 3.4.5"
+  "l11-php8.4-lw3.8.10 8.4 ^11.0 ^9.0 3.8.10"
+  "l11-php8.4-lw4.4.7  8.4 ^11.0 ^9.0 4.4.7"
+  "l12-php8.2-lw3.8.10 8.2 ^12.0 ^10.0 3.8.10"
+  "l12-php8.2-lw4.4.7  8.2 ^12.0 ^10.0 4.4.7"
+  "l12-php8.5-lw3.8.10 8.5 ^12.0 ^10.0 3.8.10"
+  "l12-php8.5-lw4.4.7  8.5 ^12.0 ^10.0 4.4.7"
+  "l13-php8.3-lw3.8.10 8.3 ^13.0 ^11.0 3.8.10"
+  "l13-php8.3-lw4.4.7  8.3 ^13.0 ^11.0 4.4.7"
+  "l13-php8.5-lw3.8.10 8.5 ^13.0 ^11.0 3.8.10"
+  "l13-php8.5-lw4.4.7  8.5 ^13.0 ^11.0 4.4.7"
+)
+
+if [[ "${1:-}" == "--list" ]]; then
+  for row in "${ROWS[@]}"; do echo "${row%% *}"; done
+  exit 0
+fi
+
+run_row() {
+  local name="$1" php="$2" laravel="$3" testbench="$4" livewire="$5"
+  local dir="build/grid/$name" log="build/grid/$name.log"
+  rm -rf "$dir"; mkdir -p "$dir"
+  cp -r composer.json config contract phpunit.xml.dist src testbench.yaml tests "$dir/"
+  {
+    echo "== $name"
+    local ignore=()
+    [[ "$laravel" == "^10.0" || "$laravel" == "^11.0" ]] && ignore+=("$L10_L11_ADVISORIES")
+    [[ "$php" == "8.1" ]] && ignore+=("$PHP81_ADVISORIES")
+    [[ "$livewire" == "3.4.5" ]] && ignore+=("$LW345_ADVISORIES")
+    if [[ ${#ignore[@]} -gt 0 ]]; then
+      local list; list="[$(IFS=,; echo "${ignore[*]}")]"
+      echo "advisories ignored in this row: $list"
+      scripts/run "$php" sh -c "cd $dir && composer config --json policy.advisories.ignore-id '$list'"
+    fi
+    scripts/run "$php" sh -c "cd $dir \
+      && composer remove --dev --no-update larastan/larastan laravel/pint \
+      && composer require --no-update 'laravel/framework:$laravel' 'livewire/livewire:$livewire' \
+      && composer require --dev --no-update 'orchestra/testbench:$testbench' \
+      && composer update --no-interaction --no-progress -q \
+      && php -r 'require \"vendor/autoload.php\"; foreach ([\"laravel/framework\", \"livewire/livewire\", \"orchestra/testbench\", \"pestphp/pest\"] as \$p) { echo \$p, \" \", Composer\\InstalledVersions::getPrettyVersion(\$p), \"  \"; } echo \"php \", PHP_VERSION, PHP_EOL;' \
+      && vendor/bin/pest --colors=never"
+  } > "$log" 2>&1 < /dev/null && echo "PASS $name" || echo "FAIL $name (see $log)"
+}
+
+selected=("$@")
+jobs="${GRID_JOBS:-3}"
+mkdir -p build/grid
+for row in "${ROWS[@]}"; do
+  read -r name php laravel testbench livewire <<< "$row"
+  if [[ ${#selected[@]} -gt 0 && ! " ${selected[*]} " =~ " $name " ]]; then continue; fi
+  while [[ $(jobs -rp | wc -l) -ge $jobs ]]; do sleep 1; done
+  run_row "$name" "$php" "$laravel" "$testbench" "$livewire" &
+done
+wait

@@ -83,8 +83,16 @@ describe('channel B — the HTML document', function () {
             ->and($response->streamedContent())->not->toContain('data-wireprobe');
     });
 
-    it('never injects into a response a shared cache may store', function (string $uri) {
-        expect((string) $this->get($uri)->getContent())->not->toContain('data-wireprobe');
+    it('never leaves a block in a response a shared cache may store', function (string $uri) {
+        $response = $this->get($uri);
+
+        // The invariant is on the FINAL headers: an older Livewire can overwrite a
+        // route's `public` with its own no-store, and then the block is allowed.
+        if (Emission::shareable($response->baseResponse)) {
+            expect((string) $response->getContent())->not->toContain('data-wireprobe');
+        } else {
+            expect($response->headers->get('Cache-Control'))->toContain('no-store');
+        }
     })->with(['Cache-Control public' => '/public', 'Cache-Control s-maxage' => '/s-maxage']);
 });
 
