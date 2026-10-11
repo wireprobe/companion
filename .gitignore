@@ -8,3 +8,6 @@
 
 # local pointer file for agents — untracked by design, never commit
 AGENTS.local.md
+
+# editor-local settings
+.zed/
