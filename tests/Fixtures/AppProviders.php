@@ -154,3 +154,29 @@ class FlakyCollectorProvider extends ServiceProvider
         $this->app->singleton(CredentialTables::class, FlakyCredentialTables::class);
     }
 }
+
+/** Lowers the per-request shapes cap to three. */
+class ThreeShapes extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->when(QueryCollector::class)->needs('$shapeCap')->give(fn () => 3);
+    }
+}
+
+/** An install whose registration fails at boot. */
+class BrokenCapabilities extends Capabilities
+{
+    public function livewireListen(): bool
+    {
+        throw new \RuntimeException('injected boot fault');
+    }
+}
+
+class BrokenBootProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(Capabilities::class, BrokenCapabilities::class);
+    }
+}

@@ -8,6 +8,7 @@ use Livewire\Component;
 use Wireprobe\Companion\Collection\QueryLedger;
 use Wireprobe\Companion\Collection\QueryRow;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Payload\Caps;
 use Wireprobe\Companion\Queries\Bindings;
 use Wireprobe\Companion\Queries\Classifier;
 use Wireprobe\Companion\Queries\OriginResolver;
@@ -23,18 +24,13 @@ final class QueryCollector
 {
     public const NAME = 'queries';
 
-    /** Stored variants per row (the extension's cap is the backstop; unit 5 sets ours). */
-    public const VARIANTS_STORED = 25;
-
-    /** Backtraces per request: `origin` costs one per new row. */
-    public const BACKTRACES_MAX = 500;
-
     public function __construct(
         private readonly Application $app,
         private readonly Guard $guard,
         private readonly Classifier $classifier,
         private readonly OriginResolver $origins,
-        private readonly int $backtraceCap = self::BACKTRACES_MAX,
+        private readonly int $backtraceCap = Caps::BACKTRACES,
+        private readonly int $shapeCap = Caps::SHAPES,
     ) {}
 
     public function record(QueryExecuted $event): void
@@ -60,12 +56,19 @@ final class QueryCollector
             $key = ($owner ?? '')."\0".$connection."\0".$shape;
 
             $row = $ledger->rows[$key] ?? null;
+            if ($row === null && count($ledger->rows) >= $this->shapeCap) {
+                // Past the cap a new shape still counts at request level — count, time,
+                // duplicates — but holds no row of its own (M6.2 §6).
+                $state->note('shapes_capped', "query shapes past {$this->shapeCap} in this request are counted, not listed");
+
+                return;
+            }
             if ($row === null) {
                 $phase = $owner !== null ? $state->component($owner)?->phase : null;
                 $row = $ledger->rows[$key] = new QueryRow($owner, $connection, $shape, $seq, $phase, $withheld);
                 $row->origin = $this->origin($state, $ledger, $component);
             }
-            $row->add($hash, $ms, $bindings, $cut, $sql !== $shape ? $sql : null, self::VARIANTS_STORED);
+            $row->add($hash, $ms, $bindings, $cut, $sql !== $shape ? $sql : null, Caps::VARIANTS);
 
             if ($owner !== null) {
                 $across = $ledger->across[$connection."\0".$shape]

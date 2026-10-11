@@ -6,6 +6,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Livewire\Component;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Payload\Caps;
 
 /**
  * Effects: a queued job, a mail being sent, a notification being sent —
@@ -15,8 +16,6 @@ use Wireprobe\Companion\Collection\RequestState;
 final class EffectCollector
 {
     public const NAME = 'effects';
-
-    public const MAX = 50;
 
     public function __construct(
         private readonly Application $app,
@@ -77,11 +76,23 @@ final class EffectCollector
                 return; // Outside a component: the contract carries effects per component only.
             }
 
-            $entry = array_map(fn ($v) => mb_substr($v, 0, 256), $effect());
+            $id = $current->getId();
+            if (count($state->effects[$id] ?? []) > Caps::EFFECTS) {
+                return; // One past the cap is kept, so the payload knows it was cut.
+            }
+            $clipped = false;
+            $entry = [];
+            foreach ($effect() as $field => $value) {
+                // A loop, not array_map: an arrow function would capture $clipped by value.
+                $entry[$field] = Caps::clip($value, Caps::NAME_CHARS, $clipped);
+            }
             if ($entry['name'] === '') {
                 return;
             }
-            $state->effects[$current->getId()][] = $entry;
+            $state->effects[$id][] = $entry;
+            if ($clipped) {
+                $state->clippedIn[$id] = true;
+            }
         });
     }
 }

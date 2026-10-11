@@ -27,10 +27,6 @@ class PayloadBuilder
     /** RUNTIME_VERSION_MAX_CHARS in the extension's protocol. */
     private const VERSION_MAX_CHARS = 32;
 
-    public const COMPONENTS_MAX = 100;
-
-    public const NOTES_MAX = 16;
-
     /** Request attribute set at Octane's RequestReceived: 'reset' or 'no-reset'. */
     public const WORKER = 'wireprobe.worker';
 
@@ -58,8 +54,9 @@ class PayloadBuilder
             $payload['companion'] = $versions['companion'];
         }
 
+        $clipped = false;
         $app = array_intersect_key($versions, array_flip(['livewire', 'laravel', 'php']));
-        $app['env'] = mb_substr((string) $this->app->environment(), 0, 256);
+        $app['env'] = Caps::clip((string) $this->app->environment(), Caps::NAME_CHARS, $clipped);
         // Reported, never consulted: nothing in the payload depends on it.
         $app['debug'] = (bool) $this->app->make('config')->get('app.debug');
         $payload['app'] = $app;
@@ -81,16 +78,17 @@ class PayloadBuilder
         foreach ($this->unrecordedOwners($state, $ledger) as $owner) {
             $components[] = $this->component($state, new ComponentRecord($owner, 'update'), $ledger);
         }
-        if (count($components) > self::COMPONENTS_MAX) {
-            $components = array_slice($components, 0, self::COMPONENTS_MAX);
+        if (count($components) > Caps::COMPONENTS) {
+            $components = array_slice($components, 0, Caps::COMPONENTS);
             $payload['truncated'] = true;
+            $state->note('components_capped', 'components past '.Caps::COMPONENTS.' in this request are not listed');
         }
         if ($components !== []) {
             $payload['components'] = $components;
         }
 
         if ($ledger !== null) {
-            [$rows, $cut] = QueryEmitter::rows($ledger, null);
+            [$rows, $cut] = QueryEmitter::rows($ledger, null, $state);
             if ($rows !== []) {
                 $payload['queries'] = $rows;
             }
@@ -99,9 +97,23 @@ class PayloadBuilder
             }
         }
 
+        if ($clipped) {
+            $state->note('values_clipped', 'some values were shortened to fit the payload');
+        }
+
+        return (new PayloadFit)->fit($payload, fn (array $p) => $this->withNotes($p, $state), $state);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function withNotes(array $payload, RequestState $state): array
+    {
         $notes = array_values($this->notes($state));
-        if (count($notes) > self::NOTES_MAX) {
-            $notes = array_slice($notes, 0, self::NOTES_MAX);
+        if (count($notes) > Caps::NOTES) {
+            $notes = array_slice($notes, 0, Caps::NOTES - 1);
+            $notes[] = ['code' => 'notes_capped', 'reason' => 'more notes than the payload carries'];
             $payload['truncated'] = true;
         }
         if ($notes !== []) {
@@ -120,7 +132,7 @@ class PayloadBuilder
         }
 
         if ($state->enabled(QueryCollector::NAME) && $state->queries !== null) {
-            $block['queries'] = QueryEmitter::request($state->queries);
+            $block['queries'] = QueryEmitter::request($state->queries, $state);
         }
 
         if ($request?->attributes->get(self::WORKER) === 'no-reset') {
@@ -137,12 +149,13 @@ class PayloadBuilder
     /** @return array<string, mixed> */
     private function component(RequestState $state, ComponentRecord $record, ?QueryLedger $ledger): array
     {
-        $out = ['id' => mb_substr($record->id, 0, 256)];
+        $clipped = false;
+        $out = ['id' => Caps::clip($record->id, Caps::NAME_CHARS, $clipped)];
         if ($record->name !== null) {
-            $out['name'] = mb_substr($record->name, 0, 256);
+            $out['name'] = Caps::clip($record->name, Caps::NAME_CHARS, $clipped);
         }
         if ($record->path === 'mount' && $record->parent !== null) {
-            $out['parent'] = mb_substr($record->parent, 0, 256);
+            $out['parent'] = Caps::clip($record->parent, Caps::NAME_CHARS, $clipped);
         }
 
         if ($state->enabled(LifecycleCollector::NAME)) {
@@ -157,7 +170,7 @@ class PayloadBuilder
         }
 
         if ($ledger !== null) {
-            [$rows, $cut] = QueryEmitter::rows($ledger, $record->id);
+            [$rows, $cut] = QueryEmitter::rows($ledger, $record->id, $state);
             if ($rows !== []) {
                 $out['queries'] = $rows;
             }
@@ -167,16 +180,22 @@ class PayloadBuilder
         }
 
         foreach ([
-            'validation' => [ValidationCollector::NAME, $state->validation[$record->id] ?? [], ValidationCollector::ENTRIES_MAX],
-            'effects' => [EffectCollector::NAME, $state->effects[$record->id] ?? [], EffectCollector::MAX],
-        ] as $field => [$collector, $entries, $max]) {
+            'validation' => [ValidationCollector::NAME, $state->validation[$record->id] ?? [], Caps::VALIDATION, 'validation_capped', 'validation entries'],
+            'effects' => [EffectCollector::NAME, $state->effects[$record->id] ?? [], Caps::EFFECTS, 'effects_capped', 'effects'],
+        ] as $field => [$collector, $entries, $max, $code, $what]) {
             if ($entries === [] || ! $state->enabled($collector)) {
                 continue;
             }
             $out[$field] = array_slice($entries, 0, $max);
             if (count($entries) > $max) {
                 $out['truncated'] = true;
+                $state->note($code, "{$what} past {$max} per component are not listed");
             }
+        }
+
+        if ($clipped || isset($state->clippedIn[$record->id])) {
+            $out['truncated'] = true;
+            $state->note('values_clipped', 'some values were shortened to fit the payload');
         }
 
         return $out;
@@ -205,10 +224,10 @@ class PayloadBuilder
     {
         $notes = [];
         foreach ($this->app->make(BootDiagnostics::class)->disabled() as $collector => $note) {
-            $notes['boot|'.$collector] = ['code' => 'collector_disabled', 'reason' => mb_substr("{$collector}: {$note}", 0, 1024)];
+            $notes['boot|'.$collector] = ['code' => 'collector_disabled', 'reason' => mb_substr("{$collector}: {$note}", 0, Caps::MESSAGE_CHARS)];
         }
         foreach ($this->app->make(CredentialTables::class)->invalid() as $entry) {
-            $notes['invalid|'.$entry] = ['code' => 'withheld_table_invalid', 'reason' => mb_substr("withheld_tables entry ignored, not a table name: {$entry}", 0, 1024)];
+            $notes['invalid|'.$entry] = ['code' => 'withheld_table_invalid', 'reason' => mb_substr("withheld_tables entry ignored, not a table name: {$entry}", 0, Caps::MESSAGE_CHARS)];
         }
 
         return $notes + $state->notes;

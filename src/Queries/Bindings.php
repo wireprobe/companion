@@ -6,14 +6,15 @@ use BackedEnum;
 use DateTimeInterface;
 use Stringable;
 use UnitEnum;
+use Wireprobe\Companion\Payload\Caps;
 use Wireprobe\Companion\Payload\Ints;
 
 /** Bindings as the contract carries them: scalars only, each string and the list capped. */
 final class Bindings
 {
-    public const MAX = 50;
+    public const MAX = Caps::BINDINGS;
 
-    public const STRING_MAX_CHARS = 512;
+    public const STRING_MAX_CHARS = Caps::BINDING_CHARS;
 
     /**
      * @param  array<mixed>  $bindings

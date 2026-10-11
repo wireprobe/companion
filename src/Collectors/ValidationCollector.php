@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Payload\Caps;
 
 /**
  * Validation: keys and the framework's messages from the error bag at
@@ -15,10 +16,6 @@ use Wireprobe\Companion\Collection\RequestState;
 final class ValidationCollector
 {
     public const NAME = 'validation';
-
-    public const ENTRIES_MAX = 50;
-
-    public const MESSAGES_MAX = 10;
 
     public function __construct(private readonly Guard $guard) {}
 
@@ -52,24 +49,32 @@ final class ValidationCollector
                 return;
             }
 
+            $id = $component->getId();
+            $clipped = false;
             $entries = [];
             foreach ($component->getErrorBag()->messages() as $key => $messages) {
-                $entry = [
-                    'key' => mb_substr((string) $key, 0, 256),
-                    'messages' => array_map(
-                        fn ($m) => mb_substr((string) $m, 0, 1024),
-                        array_slice(array_values((array) $messages), 0, self::MESSAGES_MAX),
-                    ),
-                ];
-                $rules = $state->failedRules[$component->getId()][(string) $key] ?? [];
+                $messages = array_values((array) $messages);
+                $clipped = $clipped || count($messages) > Caps::MESSAGES;
+                // Loops, not array_map: an arrow function would capture $clipped by value.
+                $entry = ['key' => Caps::clip((string) $key, Caps::NAME_CHARS, $clipped), 'messages' => []];
+                foreach (array_slice($messages, 0, Caps::MESSAGES) as $message) {
+                    $entry['messages'][] = Caps::clip((string) $message, Caps::MESSAGE_CHARS, $clipped);
+                }
+                $rules = $state->failedRules[$id][(string) $key] ?? [];
                 if ($rules !== []) {
-                    $entry['rules'] = array_map(fn ($r) => mb_substr($r, 0, 256), array_slice($rules, 0, self::MESSAGES_MAX));
+                    $clipped = $clipped || count($rules) > Caps::MESSAGES;
+                    foreach (array_slice($rules, 0, Caps::MESSAGES) as $rule) {
+                        $entry['rules'][] = Caps::clip($rule, Caps::NAME_CHARS, $clipped);
+                    }
                 }
                 $entries[] = $entry;
             }
 
             if ($entries !== []) {
-                $state->validation[$component->getId()] = $entries;
+                $state->validation[$id] = $entries;
+            }
+            if ($clipped) {
+                $state->clippedIn[$id] = true;
             }
         });
     }

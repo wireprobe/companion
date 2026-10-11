@@ -37,6 +37,9 @@ final class RequestState
     /** The query collector's ledger, created on its first query. */
     public ?QueryLedger $queries = null;
 
+    /** @var array<string, true> components whose collected values a collector shortened */
+    public array $clippedIn = [];
+
     public function component(string $id): ?ComponentRecord
     {
         return $this->components[$id] ?? null;

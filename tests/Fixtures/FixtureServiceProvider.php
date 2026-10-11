@@ -30,6 +30,9 @@ class FixtureServiceProvider extends ServiceProvider
         Livewire::component('fixture-inline-crew', Queries\InlineCrew::class);
         Livewire::component('fixture-contact', Queries\ContactForm::class);
         Livewire::component('fixture-outbox', Queries\Outbox::class);
+        Livewire::component('fixture-overflow', Queries\Overflow::class);
+        Livewire::component('fixture-crowd', Queries\Crowd::class);
+        Livewire::component('fixture-dot', Queries\Dot::class);
 
         Queries\Database::create();
 

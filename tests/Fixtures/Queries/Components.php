@@ -167,3 +167,74 @@ class Outbox extends Component
         return '<div>outbox</div>';
     }
 }
+
+/** Each cap, made to fire. */
+class Overflow extends Component
+{
+    /** A hundred distinct shapes: a raw statement per inlined number (decision 14's gap). */
+    public function shapes(): void
+    {
+        foreach (range(1, 100) as $i) {
+            DB::select("select {$i} as n");
+        }
+    }
+
+    /** Sixty shapes of twenty long values each: far past the payload's size cap. */
+    public function bulk(): void
+    {
+        foreach (range(1, 60) as $i) {
+            foreach (range(1, 20) as $j) {
+                DB::select("select ? as v{$i}", [str_repeat(chr(64 + $j), 380).$i]);
+            }
+        }
+    }
+
+    /** One binding past its character cap. */
+    public function longValue(): void
+    {
+        DB::select('select ? as v', [str_repeat('x', 1000)]);
+    }
+
+    public function mails(): void
+    {
+        foreach (range(1, 45) as $i) {
+            Mail::to('crew@example.test')->send(new ProbeMail);
+        }
+    }
+
+    public function errors(): void
+    {
+        foreach (range(1, 45) as $i) {
+            $this->addError("field{$i}", "Error {$i}.");
+        }
+        $this->addError('long', str_repeat('m', 2000));
+    }
+
+    public function render(): string
+    {
+        return '<div>overflow</div>';
+    }
+}
+
+/** Ninety children: past the components cap. */
+class Crowd extends Component
+{
+    public function render(): string
+    {
+        return <<<'BLADE'
+            <div>
+                @foreach (range(1, 90) as $i)
+                    <livewire:fixture-dot :key="'dot-'.$i" />
+                @endforeach
+            </div>
+            BLADE;
+    }
+}
+
+class Dot extends Component
+{
+    public function render(): string
+    {
+        return '<i>.</i>';
+    }
+}

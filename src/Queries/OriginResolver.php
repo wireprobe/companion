@@ -6,6 +6,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Livewire\Component;
 use ReflectionClass;
 use Throwable;
+use Wireprobe\Companion\Payload\Caps;
 use Wireprobe\Companion\Support\Capabilities;
 
 /**
@@ -83,7 +84,7 @@ class OriginResolver
                 continue;
             }
 
-            $origin = ['file' => mb_substr($relative, 0, 512)];
+            $origin = ['file' => $relative];
             if (is_int($frame['line'] ?? null) && $frame['line'] >= 1) {
                 $origin['line'] = $frame['line'];
             }
@@ -115,7 +116,7 @@ class OriginResolver
 
         $relative = $this->relative($marker);
 
-        return $relative !== null && $this->isSource($relative, $marker) ? ['file' => mb_substr($relative, 0, 512)] : null;
+        return $relative !== null && $this->isSource($relative, $marker) ? ['file' => $relative] : null;
     }
 
     /**
@@ -146,7 +147,7 @@ class OriginResolver
 
             $relative = $this->relative($source);
 
-            return $relative !== null && $this->isSource($relative, $source) ? ['file' => mb_substr($relative, 0, 512)] : null;
+            return $relative !== null && $this->isSource($relative, $source) ? ['file' => $relative] : null;
         } catch (Throwable) {
             return null;
         }
@@ -174,6 +175,7 @@ class OriginResolver
             && ($this->compiled === null || ! str_starts_with($absolute, $this->compiled));
     }
 
+    /** Project-relative, or null — including a path too long to carry: dropped, never cut. */
     private function relative(string $file): ?string
     {
         if (! str_starts_with($file, $this->root)) {
@@ -182,6 +184,6 @@ class OriginResolver
 
         $relative = substr($file, strlen($this->root));
 
-        return $relative === '' || str_contains('/'.$relative.'/', '/../') ? null : $relative;
+        return $relative === '' || str_contains('/'.$relative.'/', '/../') || mb_strlen($relative) > Caps::ORIGIN_CHARS ? null : $relative;
     }
 }

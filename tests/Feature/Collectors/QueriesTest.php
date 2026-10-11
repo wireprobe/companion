@@ -1,6 +1,7 @@
 <?php
 
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Payload\Caps;
 use Wireprobe\Companion\Tests\Fixtures\TwoBacktraces;
 
 beforeEach(fn () => $this->bootWith(environment: 'local'));
@@ -98,7 +99,7 @@ describe('an update — phases, grouping and caps', function () {
 
         $fifty = rowLike($dock['queries'], 'exists(select');
         expect($fifty)->toMatchArray(['count' => 50, 'distinct' => 50, 'variants_truncated' => true])
-            ->and($fifty['variants'])->toHaveCount(25);
+            ->and($fifty['variants'])->toHaveCount(Caps::VARIANTS);
     });
 
     it('records the slowest single execution, not a mean', function () {
