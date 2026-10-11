@@ -3,15 +3,14 @@
 namespace Wireprobe\Companion\Channels;
 
 use Closure;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
-use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Channel B: a `<script type="application/json" data-wireprobe>` block before the
@@ -23,7 +22,6 @@ use Wireprobe\Companion\Payload\PayloadBuilder;
 final class DocumentChannel
 {
     public function __construct(
-        private readonly Application $app,
         private readonly Exposure $exposure,
         private readonly PayloadBuilder $builder,
     ) {}
@@ -55,10 +53,10 @@ final class DocumentChannel
     private function beginRequest(Request $request): void
     {
         try {
-            $this->app->forgetInstance(RequestState::class);
+            Current::resetState();
             $started = $request->server('REQUEST_TIME_FLOAT');
             $now = microtime(true);
-            $this->app->make(RequestState::class)->startedAt = is_numeric($started) && (float) $started <= $now && (float) $started > $now - 3600
+            Current::state()->startedAt = is_numeric($started) && (float) $started <= $now && (float) $started > $now - 3600
                 ? (float) $started
                 : $now;
         } catch (Throwable) {

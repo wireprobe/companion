@@ -2,7 +2,6 @@
 
 namespace Wireprobe\Companion\Collectors;
 
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Events\QueryExecuted;
 use Livewire\Component;
 use Wireprobe\Companion\Collection\QueryLedger;
@@ -13,6 +12,7 @@ use Wireprobe\Companion\Queries\Bindings;
 use Wireprobe\Companion\Queries\Classifier;
 use Wireprobe\Companion\Queries\OriginResolver;
 use Wireprobe\Companion\Queries\SqlScanner;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Queries: DB::listen, attributed to the executing component
@@ -25,7 +25,6 @@ final class QueryCollector
     public const NAME = 'queries';
 
     public function __construct(
-        private readonly Application $app,
         private readonly Guard $guard,
         private readonly Classifier $classifier,
         private readonly OriginResolver $origins,
@@ -94,8 +93,8 @@ final class QueryCollector
     /** @return array{0: string|null, 1: Component|null} */
     private function owner(RequestState $state): array
     {
-        $current = $this->app->bound('livewire') ? $this->app->make('livewire')->current() : null;
-        if ($current instanceof Component) {
+        $current = Current::component();
+        if ($current !== null) {
             return [$current->getId(), $current];
         }
 

@@ -3,10 +3,10 @@
 namespace Wireprobe\Companion\Collectors;
 
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Contracts\Foundation\Application;
 use Livewire\Component;
 use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Payload\Caps;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Effects: a queued job, a mail being sent, a notification being sent —
@@ -18,7 +18,6 @@ final class EffectCollector
     public const NAME = 'effects';
 
     public function __construct(
-        private readonly Application $app,
         private readonly Guard $guard,
     ) {}
 
@@ -71,8 +70,8 @@ final class EffectCollector
     private function record(callable $effect): void
     {
         $this->guard->run(self::NAME, function (RequestState $state) use ($effect) {
-            $current = $this->app->bound('livewire') ? $this->app->make('livewire')->current() : null;
-            if (! $current instanceof Component) {
+            $current = Current::component();
+            if ($current === null) {
                 return; // Outside a component: the contract carries effects per component only.
             }
 

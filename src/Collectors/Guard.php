@@ -3,9 +3,9 @@
 namespace Wireprobe\Companion\Collectors;
 
 use Closure;
-use Illuminate\Contracts\Foundation\Application;
 use Throwable;
 use Wireprobe\Companion\Collection\RequestState;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * ADR-0011 §6 boundary 2 and 3: a collector body that throws disables that
@@ -13,11 +13,9 @@ use Wireprobe\Companion\Collection\RequestState;
  */
 final class Guard
 {
-    public function __construct(private readonly Application $app) {}
-
     public function state(): RequestState
     {
-        return $this->app->make(RequestState::class);
+        return Current::state();
     }
 
     /**

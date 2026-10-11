@@ -2,12 +2,11 @@
 
 namespace Wireprobe\Companion\Channels;
 
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Throwable;
-use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Payload\PayloadBuilder;
 use Wireprobe\Companion\Support\Capabilities;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Octane's RequestReceived: a request boundary on a long-running worker. The
@@ -18,14 +17,13 @@ use Wireprobe\Companion\Support\Capabilities;
 final class WorkerBoundary
 {
     public function __construct(
-        private readonly Application $app,
         private readonly Capabilities $capabilities,
     ) {}
 
     public function handle(object $event): void
     {
         try {
-            $this->app->forgetInstance(RequestState::class);
+            Current::resetState();
 
             $reset = $this->capabilities->peakReset();
             if ($reset) {

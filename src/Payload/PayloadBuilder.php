@@ -16,6 +16,7 @@ use Wireprobe\Companion\Collectors\ValidationCollector;
 use Wireprobe\Companion\Contract;
 use Wireprobe\Companion\Queries\CredentialTables;
 use Wireprobe\Companion\Support\BootDiagnostics;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Builds the payload for one request from what the collectors recorded. The
@@ -41,7 +42,7 @@ class PayloadBuilder
      */
     public function build(string $phase, ?Request $request = null): array
     {
-        $state = $this->app->make(RequestState::class);
+        $state = Current::state();
 
         $payload = [
             'v' => Contract::VERSION,
@@ -58,7 +59,7 @@ class PayloadBuilder
         $app = array_intersect_key($versions, array_flip(['livewire', 'laravel', 'php']));
         $app['env'] = Caps::clip((string) $this->app->environment(), Caps::NAME_CHARS, $clipped);
         // Reported, never consulted: nothing in the payload depends on it.
-        $app['debug'] = (bool) $this->app->make('config')->get('app.debug');
+        $app['debug'] = (bool) Current::container()->make('config')->get('app.debug');
         $payload['app'] = $app;
 
         // An empty array would encode as a JSON list, never as the object the

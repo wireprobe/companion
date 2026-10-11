@@ -3,12 +3,12 @@
 namespace Wireprobe\Companion\Channels;
 
 use Closure;
-use Illuminate\Contracts\Foundation\Application;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * Channel A: the payload rides the Livewire update response under `__wireprobe`,
@@ -17,8 +17,8 @@ use Wireprobe\Companion\Payload\PayloadBuilder;
  */
 final class UpdateChannel
 {
-    /** Registered once at boot; resolves what it uses per call, so nothing request-time is captured. */
-    public function __construct(private readonly Application $app) {}
+    // Registered once at boot; resolves what it uses per call from the request's
+    // own container (Support\Current), so nothing request-time is captured.
 
     /** The `response` listener: variadic, and it only hands back a guarded finisher. */
     public function listener(): Closure
@@ -34,12 +34,13 @@ final class UpdateChannel
         }
 
         try {
-            $request = $this->app->make('request');
-            if (! $this->app->make(Exposure::class)->allows($request)) {
+            $container = Current::container();
+            $request = $container->make('request');
+            if (! $container->make(Exposure::class)->allows($request)) {
                 return $payload;
             }
 
-            $ours = $this->app->make(PayloadBuilder::class)->build('update', $request);
+            $ours = $container->make(PayloadBuilder::class)->build('update', $request);
             // Livewire encodes the whole response later; an unencodable payload
             // would fail the update itself, so it is proven encodable here.
             json_encode($ours, JSON_THROW_ON_ERROR);

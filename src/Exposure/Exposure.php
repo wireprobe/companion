@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Throwable;
+use Wireprobe\Companion\Support\Current;
 
 /**
  * The one place that decides who receives the payload: the environment, the
@@ -62,7 +63,7 @@ final class Exposure
 
     public function gateDefined(): bool
     {
-        return $this->app->make(Gate::class)->has(self::GATE);
+        return Current::container()->make(Gate::class)->has(self::GATE);
     }
 
     public function verdict(): Verdict
@@ -109,7 +110,7 @@ final class Exposure
     private function askGate(Request $request): bool
     {
         try {
-            return $this->app->make(Gate::class)->forUser($request->user())->allows(self::GATE);
+            return Current::container()->make(Gate::class)->forUser($request->user())->allows(self::GATE);
         } catch (Throwable) {
             return false;
         }
@@ -118,7 +119,7 @@ final class Exposure
     /** The configured value; an empty string (`WIREPROBE_ENABLED=`) counts as unset. */
     private function configured(): mixed
     {
-        $value = $this->app->make('config')->get('wireprobe.enabled');
+        $value = Current::container()->make('config')->get('wireprobe.enabled');
 
         return $value === '' ? null : $value;
     }
