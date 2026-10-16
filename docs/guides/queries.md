@@ -104,7 +104,10 @@ Twelve executions for six values, in the template: **N+1-shaped**, and each valu
 ## 10. What the view does not catch
 
 - A loop of raw statements with inlined numbers (normalization covers single-quoted strings only).
-- Whatever runs after the response is built (the full-page block's horizon).
+- Whatever runs after the response is built (the full-page block's horizon). An update's
+  horizon is earlier: its payload is built when Livewire builds the update response, so the
+  middleware that unwinds after it — the session save is the one every request has — never
+  appears in it, while a full page load shows that same write as a withheld `sessions` row.
 - Values past the variants cap.
 - How each of these absences looks in the panel.
 
