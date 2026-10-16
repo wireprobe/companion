@@ -38,12 +38,31 @@ final class EffectCollector
                 default => (string) $job,
             };
             $effect = ['type' => 'job', 'name' => $name];
-            if (property_exists($event, 'queue') && is_string($event->queue) && $event->queue !== '') {
-                $effect['queue'] = $event->queue;
+            // Laravel 10's JobQueued has no queue property: no queue is reported there.
+            if (property_exists($event, 'queue')) {
+                $queue = is_string($event->queue) && $event->queue !== '' ? $event->queue : $this->defaultQueue($event);
+                if ($queue !== null) {
+                    $effect['queue'] = $queue;
+                }
             }
 
             return $effect;
         });
+    }
+
+    /**
+     * The event carries the queue as dispatched: null for a job sent to its
+     * connection's default queue, which the connection's configuration names.
+     */
+    private function defaultQueue(object $event): ?string
+    {
+        $connection = property_exists($event, 'connectionName') ? $event->connectionName : null;
+        if (! is_string($connection) || $connection === '') {
+            return null;
+        }
+        $queue = Current::container()->make('config')->get("queue.connections.{$connection}.queue");
+
+        return is_string($queue) && $queue !== '' ? $queue : null;
     }
 
     private function mail(object $event): void

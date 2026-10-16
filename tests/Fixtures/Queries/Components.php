@@ -162,6 +162,12 @@ class Outbox extends Component
         Notification::route('mail', 'crew@example.test')->notify(new ProbeNotification);
     }
 
+    /** A job sent to its connection's default queue: the event names no queue. */
+    public function sendDefault(): void
+    {
+        ProbeJob::dispatch();
+    }
+
     public function render(): string
     {
         return '<div>outbox</div>';

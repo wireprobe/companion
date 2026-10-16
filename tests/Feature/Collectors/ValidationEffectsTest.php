@@ -54,6 +54,17 @@ describe('effects', function () {
             ->and(json_encode($effects))->not->toContain('crew@example.test')->not->toContain('probe</p>');
     });
 
+    it("names the connection's default queue for a job dispatched without one", function () {
+        $this->bootWith([
+            'queue.default' => 'database',
+            'queue.connections.database' => ['driver' => 'database', 'table' => 'jobs', 'queue' => 'harbor', 'retry_after' => 90],
+        ], 'local');
+        $effects = componentNamed(updatePayload($this, 'fixture-outbox', calls: ['sendDefault']), 'fixture-outbox')['effects'];
+
+        $queue = property_exists(JobQueued::class, 'queue') ? ['queue' => 'harbor'] : [];
+        expect($effects)->toBe([['type' => 'job', 'name' => ProbeJob::class] + $queue]);
+    });
+
     it('conforms to the contract', function () {
         expect(contractErrors(updatePayload($this, 'fixture-outbox', calls: ['send'])))->toBeNull()
             ->and(contractErrors(updatePayload($this, 'fixture-contact', ['email' => 'x'], ['submit'])))->toBeNull();
