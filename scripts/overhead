@@ -8,6 +8,12 @@
 #   an ordinary request (a page, an update of up to ~100 queries): +2 ms, +2 MiB
 #   a pathological one (thousands of queries):                     +25 ms, +8 MiB
 # Measured without opcache, so class code counts toward memory; see the M6.2 brief.
+#
+# The time budget is stated for the reference machine (the one it was tuned on,
+# 2026-10-16) and scaled by how much slower this machine runs the same requests
+# with the companion off: the median of off/reference across the scenarios,
+# never below 1. A CI runner about 2.7x slower gets about 2.7x the milliseconds;
+# a real doubling of the companion's cost still fails. Memory is not scaled.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:-${WIREPROBE_PHP:-8.3}}"
@@ -20,10 +26,17 @@ done
 scripts/run "$version" php -r '
 $r = []; foreach (["off", "local", "refused"] as $c) { $r[$c] = json_decode(file_get_contents("build/overhead-$c.json"), true); }
 printf("%-38s %9s %9s %9s | %11s %11s\n", "PHP {$r["off"]["php"]}, Laravel {$r["off"]["laravel"]}", "off ms", "local ms", "refused ms", "local KiB", "refused KiB");
+// The companion-off medians on the reference machine (PHP 8.3, 2026-10-16), in scenario order.
+$reference = [2.91, 1.90, 8.43, 5.64];
+$ratios = []; $j = 0;
+foreach ($r["off"]["results"] as $off) { $ratios[] = $off["off"]["ms"] / $reference[$j++]; }
+sort($ratios); $n = count($ratios);
+$scale = max(1.0, $n % 2 ? $ratios[intdiv($n, 2)] : ($ratios[$n / 2 - 1] + $ratios[$n / 2]) / 2);
 $over = 0; $i = 0;
 foreach ($r["off"]["results"] as $label => $off) {
     $local = $r["local"]["results"][$label]["local"]; $refused = $r["refused"]["results"][$label]["refused"]; $o = $off["off"];
     [$maxMs, $maxKiB] = $i++ < 2 ? [2.0, 2048] : [25.0, 8192];
+    $maxMs *= $scale;
     $verdict = "ok";
     foreach ([$local, $refused] as $m) {
         if ($m["ms"] - $o["ms"] > $maxMs || ($m["peak"] - $o["peak"]) / 1024 > $maxKiB) { $verdict = "OVER BUDGET"; $over++; }
@@ -31,4 +44,5 @@ foreach ($r["off"]["results"] as $label => $off) {
     printf("%-38s %9.2f %9.2f %9.2f | %+11.0f %+11.0f  %s (+%.0f ms, +%d KiB)\n", $label, $o["ms"], $local["ms"], $refused["ms"],
         ($local["peak"] - $o["peak"]) / 1024, ($refused["peak"] - $o["peak"]) / 1024, $verdict, $maxMs, $maxKiB);
 }
+printf("time budget scaled x%.2f: this machine runs the requests %.2fx the reference machine with the companion off\n", $scale, $scale);
 exit($over > 0 ? 1 : 0);'
