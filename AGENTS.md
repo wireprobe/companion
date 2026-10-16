@@ -60,6 +60,7 @@ scripts/run [8.x] <cmd> …    # any command in the image
 scripts/vendor-contract <extension-worktree>   # re-vendor the payload contract
 scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a command against Testbench's app
 scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status     # this package in the extension's demos
+scripts/demo-compare <extension-worktree> v3|v4 [out.jsonl]   # the demos' real emission vs the vendored golden fixtures, field for field
 scripts/overhead [8.2-8.5]   # per-request cost, off vs local vs gate-refused; exits 1 over budget
 scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floor/ceiling × Livewire 3.8.10/4.4.7 (+ the 3.4.5 floor)
 scripts/skeleton <laravel> <livewire> <php> | --all   # a generated laravel/laravel skeleton, real HTTP, payloads verified

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Compare the real emission on one of the extension's demos with the golden
+# fixtures vendored in contract/, field for field (tests/Demo/compare.py says
+# what is set aside). Needs the overlay installed and the demo up:
+#   scripts/demo-overlay <ext> v3|v4 install && (cd <ext> && scripts/demo up all)
+# Usage: scripts/demo-compare <extension-worktree> v3|v4 [capture-out.jsonl]
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ $# -lt 2 || ! "$2" =~ ^v[34]$ ]]; then
+  echo "usage: scripts/demo-compare <extension-worktree> v3|v4 [capture-out.jsonl]" >&2
+  exit 64
+fi
+ext="$(cd "$1" && pwd)"; major="$2"
+out="${3:-$(mktemp)}"
+fixtures="$here/contract/tests/fixtures/companion/valid"
+
+docker compose --project-directory "$ext" -f "$ext/compose.yaml" exec -T "demo-$major" php \
+  < "$here/tests/Demo/capture.php" > "$out"
+
+# Each request the capture makes that a fixture describes. The rest (audit,
+# notify, port) are captured for the record only.
+labels=(boot update)
+[[ "$major" == v3 ]] && labels+=(update-rename update-provision)
+status=0
+for label in "${labels[@]}"; do
+  python3 "$here/tests/Demo/compare.py" "$fixtures/$major-$label.json" "$out" "$label" || status=1
+done
+exit $status

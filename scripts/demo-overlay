@@ -55,6 +55,10 @@ PY
 
     cmd=(composer update wireprobe/companion --no-interaction --no-progress)
     in_demo -e COMPOSER=composer.dev.json
+    # A path repository's reference is a hash of its composer.json, so a change
+    # under src/ alone leaves the copy in vendor/ stale: copy it again.
+    cmd=(composer reinstall wireprobe/companion --no-interaction --no-progress)
+    in_demo -e COMPOSER=composer.dev.json
     cmd=(php artisan wireprobe:status)
     in_demo
     ;;
