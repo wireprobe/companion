@@ -1,16 +1,33 @@
 # A thin wrapper: every job calls the same script a developer runs locally,
 # unchanged, in the same Docker images. Nothing here does anything the scripts
-# do not already do (M6.2 decision C). No remote exists yet; this file is ready
-# for the day one does.
+# do not already do (M6.2 decision C).
+#
+# Tiered (decided 2026-10-16): `check` on every push to main and every pull
+# request; the matrix — grid, skeleton and Octane lanes, overhead — weekly, on a
+# version tag, or by hand (`gh workflow run CI`). The runbook is in the internal
+# repo: runbooks/companion-remote-and-ci.md.
 name: CI
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -20,7 +37,9 @@ jobs:
       - run: scripts/check ${{ matrix.php }}
 
   grid:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +67,9 @@ jobs:
       - run: scripts/grid ${{ matrix.row }} | tee result.txt && grep -q '^PASS' result.txt
 
   skeleton:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -72,7 +93,9 @@ jobs:
       - run: scripts/skeleton ${{ matrix.lane }}
 
   octane:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -83,7 +106,12 @@ jobs:
       - run: scripts/octane ${{ matrix.lane }}
 
   overhead:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The budget was tuned on a developer machine; a shared runner may miss it
+    # for reasons that are not the package's. Advisory until it has a few green runs.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - run: scripts/overhead 8.3
