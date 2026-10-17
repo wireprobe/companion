@@ -18,7 +18,16 @@ final class QueryRow
     /** @var array<string, int> identical-query hash => executions; exact, uncapped — distinct is its size */
     public array $variantCounts = [];
 
-    /** @var array<string, array{bindings: list<string|int|float|bool|null>, sample?: string, time: float, truncated: bool}> */
+    /** @var array<string, float> identical-query hash => summed time; exact, uncapped, like the counts */
+    public array $variantTimes = [];
+
+    /**
+     * The stored values of the most-executed variants, at most the cap: a
+     * variant not stored replaces the least-executed stored one as soon as it
+     * has run more often, so the stored set is always the top by count.
+     *
+     * @var array<string, array{bindings: list<string|int|float|bool|null>, sample?: string, truncated: bool}>
+     */
     public array $variants = [];
 
     public bool $variantsTruncated = false;
@@ -46,25 +55,28 @@ final class QueryRow
         $this->count++;
         $this->time += $ms;
         $this->max = max($this->max, $ms);
-        $this->variantCounts[$hash] = ($this->variantCounts[$hash] ?? 0) + 1;
+        $count = $this->variantCounts[$hash] = ($this->variantCounts[$hash] ?? 0) + 1;
+        $this->variantTimes[$hash] = ($this->variantTimes[$hash] ?? 0.0) + $ms;
 
-        if ($this->withheld !== null) {
+        if ($this->withheld !== null || isset($this->variants[$hash])) {
             return; // A withheld row stores no values: counters and the hash only.
-        }
-
-        if (isset($this->variants[$hash])) {
-            $this->variants[$hash]['time'] += $ms;
-
-            return;
         }
 
         if (count($this->variants) >= $storeMax) {
             $this->variantsTruncated = true;
-
-            return;
+            $least = null;
+            foreach ($this->variants as $stored => $_) {
+                if ($least === null || $this->variantCounts[$stored] <= $this->variantCounts[$least]) {
+                    $least = $stored; // On a tie the later one goes, so the earlier ones stay.
+                }
+            }
+            if ($least === null || $count <= $this->variantCounts[$least]) {
+                return;
+            }
+            unset($this->variants[$least]);
         }
 
-        $variant = ['bindings' => $bindings, 'time' => $ms, 'truncated' => $cut];
+        $variant = ['bindings' => $bindings, 'truncated' => $cut];
         if ($sample !== null) {
             $variant['sample'] = $sample;
         }

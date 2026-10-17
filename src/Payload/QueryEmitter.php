@@ -125,7 +125,7 @@ final class QueryEmitter
                     $entry['sample'] = Caps::clip($variant['sample'], Caps::SQL_CHARS, $cut);
                 }
                 $entry['count'] = Ints::safe($row->variantCounts[$hash]);
-                $entry['time_ms'] = round($variant['time'], 3);
+                $entry['time_ms'] = round($row->variantTimes[$hash], 3);
                 if ($cut) {
                     $entry['truncated'] = true;
                     $state->note('values_clipped', 'some values were shortened to fit the payload');

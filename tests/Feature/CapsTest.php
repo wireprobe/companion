@@ -6,6 +6,7 @@ use Wireprobe\Companion\Payload\Caps;
 use Wireprobe\Companion\Payload\PayloadBuilder;
 use Wireprobe\Companion\Payload\PayloadFit;
 use Wireprobe\Companion\Support\BootDiagnostics;
+use Wireprobe\Companion\Support\Current;
 use Wireprobe\Companion\Tests\Fixtures\BrokenBootProvider;
 use Wireprobe\Companion\Tests\Fixtures\ThreeShapes;
 
@@ -16,6 +17,43 @@ function noteCodes(array $payload): array
 {
     return collect($payload['notes'] ?? [])->pluck('code')->all();
 }
+
+it('tells apart two values that share the characters the payload shows', function () {
+    $payload = updatePayload($this, 'fixture-overflow', calls: ['sharedPrefix']);
+    $row = componentNamed($payload, 'fixture-overflow')['queries'][0];
+
+    expect($row)->toMatchArray(['count' => 2, 'distinct' => 2])
+        ->and($row['variants'])->toHaveCount(2)
+        ->and($payload['request']['queries']['duplicates'])->toBe(0);
+});
+
+it('keeps the scan cache and the stored SQL inside their bounds', function () {
+    updatePayload($this, 'fixture-overflow', calls: ['sharedPrefix']); // warm: classes loaded, app booted
+    $before = memory_get_usage();
+    $payload = updatePayload($this, 'fixture-overflow', calls: ['longDistinct']);
+    $ledger = Current::state()->queries;
+    $row = componentNamed($payload, 'fixture-overflow')['queries'][0];
+
+    // 200 distinct statements of 16 KiB, one shape: 3.2 MiB of SQL ran.
+    expect($row)->toMatchArray(['count' => 200, 'distinct' => 200])
+        ->and(count($ledger->scans))->toBeLessThanOrEqual(Caps::SCANS)
+        ->and($ledger->scanBytes)->toBeLessThanOrEqual(Caps::SCAN_BYTES)
+        ->and(mb_strlen($ledger->rows[array_key_first($ledger->rows)]->sql))->toBeLessThanOrEqual(Caps::SQL_CHARS + 1)
+        ->and(collect($ledger->rows)->flatMap(fn ($r) => $r->variants)->every(fn ($v) => mb_strlen($v['sample'] ?? '') <= Caps::SQL_CHARS + 1))->toBeTrue()
+        // Measured 2026-10-17: 4.7 MiB held before the bound, 0.4 MiB after.
+        ->and(memory_get_usage() - $before)->toBeLessThan(2 * 1024 * 1024)
+        ->and(contractErrors($payload))->toBeNull();
+});
+
+it('lists the most-executed variants, even when they first ran past the cap', function () {
+    $payload = updatePayload($this, 'fixture-overflow', calls: ['lateRepeat']);
+    $row = componentNamed($payload, 'fixture-overflow')['queries'][0];
+
+    expect($row)->toMatchArray(['count' => 50, 'distinct' => 21, 'variants_truncated' => true])
+        ->and($row['variants'])->toHaveCount(Caps::VARIANTS)
+        ->and($row['variants'][0])->toMatchArray(['bindings' => ['often'], 'count' => 30])
+        ->and(collect($row['variants'])->sum('count'))->toBe(30 + Caps::VARIANTS - 1);
+});
 
 it('counts a shape past the per-request cap at request level only, and says so', function () {
     $this->bootWith(environment: 'local', appProviders: [ThreeShapes::class]);

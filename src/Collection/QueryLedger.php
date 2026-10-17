@@ -22,8 +22,11 @@ final class QueryLedger
 
     public int $backtraces = 0;
 
-    /** @var array<string, array{0: SqlScanner, 1: array{withheld: string, table: string, column?: string, sql_kept: bool}|null}> per statement, so a repeated statement is scanned once */
+    /** @var array<string, array{0: SqlScanner, 1: array{withheld: string, table: string, column?: string, sql_kept: bool}|null}> statement hash => scan, so a repeated statement is scanned once; bounded by Caps::SCANS and Caps::SCAN_BYTES */
     public array $scans = [];
+
+    /** SQL bytes the kept scans hold. */
+    public int $scanBytes = 0;
 
     public function duplicates(): int
     {

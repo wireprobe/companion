@@ -64,6 +64,20 @@ final class Caps
     /** …and backtraces taken per request (`origin` costs one per new row). */
     public const BACKTRACES = 200;
 
+    /** …and statements whose scan is kept for reuse, by count and by SQL bytes; past either, scanned each time. */
+    public const SCANS = 512;
+
+    public const SCAN_BYTES = 1024 * 1024;
+
+    /**
+     * SQL as the collector holds it: one character past the emitted cap, so the
+     * emitter still knows to mark it cut, and nothing larger is kept in memory.
+     */
+    public static function keep(string $sql): string
+    {
+        return strlen($sql) > self::SQL_CHARS ? mb_substr($sql, 0, self::SQL_CHARS + 1) : $sql;
+    }
+
     /** @param-out bool $clipped */
     public static function clip(string $value, int $max, bool &$clipped): string
     {

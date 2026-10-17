@@ -204,6 +204,33 @@ class Overflow extends Component
     }
 
     /** One binding past its character cap. */
+    /** Two values that share their first 400 characters: two variants, never one. */
+    public function sharedPrefix(): void
+    {
+        DB::select('select ? as v', [str_repeat('a', 400).'1']);
+        DB::select('select ? as v', [str_repeat('a', 400).'2']);
+    }
+
+    /** Two hundred distinct 16 KiB statements of one shape: the scan cache must stay bounded. */
+    public function longDistinct(): void
+    {
+        $filler = str_repeat('x', 16 * 1024);
+        foreach (range(1, 200) as $i) {
+            DB::select("select '{$filler}{$i}' as v");
+        }
+    }
+
+    /** Twenty values once each, then one value thirty times: the repeated one must be listed first. */
+    public function lateRepeat(): void
+    {
+        foreach (range(1, 20) as $i) {
+            DB::select('select ? as v', ["once {$i}"]);
+        }
+        foreach (range(1, 30) as $_) {
+            DB::select('select ? as v', ['often']);
+        }
+    }
+
     public function longValue(): void
     {
         DB::select('select ? as v', [str_repeat('x', 1000)]);
