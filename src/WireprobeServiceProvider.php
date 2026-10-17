@@ -72,16 +72,10 @@ class WireprobeServiceProvider extends ServiceProvider
                 return;
             }
 
+            // The protections first, the emitting listener last, then arm: a fault
+            // anywhere leaves the channels unarmed, so nothing is emitted at all.
             $capabilities = $this->app->make(Capabilities::class);
-            if ($capabilities->livewireListen()) {
-                $livewire = $this->app->make('livewire');
-                $listen = fn (string $event, \Closure $callback) => $livewire->listen($event, $callback);
-                $livewire->listen('response', $this->app->make(UpdateChannel::class)->listener());
-                $this->registerCollectors($capabilities, $listen, $diagnostics);
-            } else {
-                $diagnostics->disable('update channel', 'Livewire::listen is not available');
-                $diagnostics->disable(LifecycleCollector::NAME, 'Livewire::listen is not available');
-            }
+            $this->app->make('events')->listen(RequestHandled::class, [ResponseCheckpoint::class, 'handle']);
 
             if ($capabilities->octane()) {
                 $this->app->make('events')->listen('Laravel\Octane\Events\RequestReceived', [WorkerBoundary::class, 'handle']);
@@ -96,9 +90,19 @@ class WireprobeServiceProvider extends ServiceProvider
                 $diagnostics->disable('document channel', 'the HTTP kernel cannot prepend middleware');
             }
 
-            $this->app->make('events')->listen(RequestHandled::class, [ResponseCheckpoint::class, 'handle']);
+            if ($capabilities->livewireListen()) {
+                $livewire = $this->app->make('livewire');
+                $listen = fn (string $event, \Closure $callback) => $livewire->listen($event, $callback);
+                $this->registerCollectors($capabilities, $listen, $diagnostics);
+                $livewire->listen('response', $this->app->make(UpdateChannel::class)->listener());
+            } else {
+                $diagnostics->disable('update channel', 'Livewire::listen is not available');
+                $diagnostics->disable(LifecycleCollector::NAME, 'Livewire::listen is not available');
+            }
+
+            $diagnostics->arm();
         } catch (Throwable $e) {
-            $diagnostics->disable('companion', 'registration failed: '.$e->getMessage());
+            $diagnostics->fail('registration failed, so nothing is emitted: '.$e->getMessage());
         }
     }
 

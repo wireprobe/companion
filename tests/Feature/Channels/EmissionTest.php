@@ -11,6 +11,7 @@ use Wireprobe\Companion\Tests\Fixtures\AppChangesResponseLate;
 use Wireprobe\Companion\Tests\Fixtures\AppPrependsMiddleware;
 use Wireprobe\Companion\Tests\Fixtures\FailingBuilder;
 use Wireprobe\Companion\Tests\Fixtures\FixtureServiceProvider;
+use Wireprobe\Companion\Tests\Fixtures\LateBrokenBootProvider;
 use Wireprobe\Companion\Tests\Fixtures\UnencodableBuilder;
 use Wireprobe\Companion\Tests\TestCase;
 
@@ -150,6 +151,21 @@ describe('the shared-cache checkpoints', function () {
 });
 
 describe('the guard boundaries', function () {
+    it('emits nothing at all when registration failed part-way, whatever the cache headers', function () {
+        $this->bootWith(environment: 'local', appProviders: [LateBrokenBootProvider::class, AppPrependsMiddleware::class]);
+
+        $public = livewireUpdate($this, ['X-Make-Public' => '1'])->assertOk();
+        expect($public->headers->get('Cache-Control'))->toContain('public')
+            ->and($public->json())->not->toHaveKey('__wireprobe')
+            ->and(livewireUpdate($this)->assertOk()->json())->not->toHaveKey('__wireprobe')
+            ->and((string) $this->get('/page')->assertOk()->getContent())->not->toContain('data-wireprobe');
+
+        $report = app(StatusReport::class);
+        expect($report->registrationFailed())->toBeTrue()
+            ->and($report->summary())->toBe('emits nothing (registration failed)')
+            ->and($report->bootDisablements())->toHaveKey('companion');
+    });
+
     it('drops the payload, never the response, when the builder fails', function () {
         $this->bootWith(environment: 'local');
         app()->instance(PayloadBuilder::class, new FailingBuilder(app()));

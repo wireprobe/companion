@@ -59,6 +59,10 @@ final class StatusReport
     /** One line, for `about`. */
     public function summary(): string
     {
+        if ($this->registrationFailed()) {
+            return 'emits nothing (registration failed)';
+        }
+
         return match ($this->exposure->verdict()) {
             Verdict::Disabled, Verdict::DisabledOutsideLocal => 'emits nothing (disabled)',
             Verdict::GateRequired => 'emits nothing (no viewWireprobe gate)',
@@ -71,6 +75,9 @@ final class StatusReport
     public function sentence(): string
     {
         $env = $this->exposure->environment();
+        if ($this->registrationFailed()) {
+            return 'Wireprobe emits nothing, because its registration failed at boot (see the collectors disabled at boot).';
+        }
 
         return match ($this->exposure->verdict()) {
             Verdict::Disabled => $this->exposure->enabledSource() === EnabledSource::Unrecognized
@@ -121,6 +128,12 @@ final class StatusReport
         }
 
         return $warnings;
+    }
+
+    /** Registration threw part-way at boot: the channels are not armed, whatever the verdict says. */
+    public function registrationFailed(): bool
+    {
+        return $this->diagnostics->failed();
     }
 
     /** @return array<string, string> collector => note */

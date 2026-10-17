@@ -8,6 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Support\BootDiagnostics;
 use Wireprobe\Companion\Support\Current;
 
 /**
@@ -36,7 +37,7 @@ final class UpdateChannel
         try {
             $container = Current::container();
             $request = $container->make('request');
-            if (! $container->make(Exposure::class)->allows($request)) {
+            if (! $container->make(BootDiagnostics::class)->armed() || ! $container->make(Exposure::class)->allows($request)) {
                 return $payload;
             }
 

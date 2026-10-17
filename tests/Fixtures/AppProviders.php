@@ -173,6 +173,23 @@ class BrokenCapabilities extends Capabilities
     }
 }
 
+/** A capability check that throws after the update listener's place in the old order: mid-registration. */
+class LateBrokenCapabilities extends Capabilities
+{
+    public function livewireBefore(): bool
+    {
+        throw new \RuntimeException('injected late boot fault');
+    }
+}
+
+class LateBrokenBootProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(Capabilities::class, LateBrokenCapabilities::class);
+    }
+}
+
 class BrokenBootProvider extends ServiceProvider
 {
     public function register(): void

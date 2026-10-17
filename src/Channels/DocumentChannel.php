@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use Wireprobe\Companion\Exposure\Exposure;
 use Wireprobe\Companion\Payload\PayloadBuilder;
+use Wireprobe\Companion\Support\BootDiagnostics;
 use Wireprobe\Companion\Support\Current;
 
 /**
@@ -75,7 +76,7 @@ final class DocumentChannel
             return;
         }
 
-        if (! $this->exposure->allows($request)) {
+        if (! Current::container()->make(BootDiagnostics::class)->armed() || ! $this->exposure->allows($request)) {
             return;
         }
 
