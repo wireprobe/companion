@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Real payloads for the states no demo or field capture shows (M6.3 brief, decision D):
+# capped variants and cross-component lists, top-level truncation, a table withheld by
+# application rule, credential columns, a non-local environment, a disabled collector,
+# clipped values, validation past its cap, and server effects. A throw-away
+# laravel/laravel skeleton (Laravel 13, PHP 8.3) with this package and the pages in
+# tests/States/overlay; the captures are this package's real emission on a synthetic
+# app, verified state by state, and labelled as such in each file's meta.
+# Usage: scripts/state-captures <livewire-version> <out-dir>   (out-dir new or empty)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ $# -ne 2 ]]; then
+  echo "usage: scripts/state-captures <livewire-version> <out-dir>" >&2
+  exit 64
+fi
+livewire="$1"
+mkdir -p "$2"
+out="$(cd "$2" && pwd)"
+[[ -z "$(ls -A "$out")" ]] || { echo "refused: $out is not empty" >&2; exit 1; }
+
+# shellcheck source=lib/skeleton.sh
+source scripts/lib/skeleton.sh
+dir="build/states/lw${livewire}"
+mkdir -p build/states
+export_package
+make_skeleton 13 "$livewire" 8.3 "$dir" > "$dir.log" 2>&1 < /dev/null || { echo "FAIL setup (see $dir.log)"; exit 1; }
+
+cp -r tests/States/overlay/. "$dir/"
+cat tests/States/routes.php >> "$dir/routes/web.php"
+cp tests/States/client.php "$dir/states-client.php"
+serve_and_capture() {
+  scripts/run 8.3 sh -c "cd $dir && php artisan config:clear -q && php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve-$1.log 2>&1 & sleep 2; cd $dir && php states-client.php $1" < /dev/null
+}
+{
+  scripts/run 8.3 sh -c "cd $dir && php artisan migrate --force -q"
+  serve_and_capture local
+  # The same app outside local: enabled explicitly, admitted by the overlay's gate.
+  scripts/run 8.3 sh -c "cd $dir && sed -i -E 's/^APP_ENV=.*/APP_ENV=staging/' .env && printf '\nWIREPROBE_ENABLED=true\n' >> .env"
+  serve_and_capture staging
+} >> "$dir.log" 2>&1 || { echo "FAIL capture (see $dir.log)"; exit 1; }
+
+scripts/run 8.3 php tests/States/verify.php "$dir/captures" < /dev/null | tee -a "$dir.log"
+cp "$dir"/captures/*.json "$out/"
+echo "$(ls "$out" | wc -l) captures in $out (Livewire $livewire)"

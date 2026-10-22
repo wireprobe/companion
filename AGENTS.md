@@ -65,6 +65,7 @@ scripts/overhead [8.2-8.5]   # per-request cost, off vs local vs gate-refused; e
 scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floor/ceiling × Livewire 3.8.10/4.4.7 (+ the 3.4.5 floor)
 scripts/skeleton <laravel> <livewire> <php> | --all   # a generated laravel/laravel skeleton, real HTTP, payloads verified
 scripts/octane frankenphp|swoole <livewire> | --all   # a real Octane worker: peak reset, leak test, one registration per worker
+scripts/state-captures <livewire> <out-dir>  # real payloads for the states no capture shows (caps, withheld, staging, faults), on a skeleton
 scripts/scrub-captures <in-dir> <out-dir>   # field captures → synthetic values and identifiers, one mapping, refuses on a leak
 ```
 
