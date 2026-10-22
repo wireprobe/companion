@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Scrub captured payloads before they leave this machine (M6.3 brief, decision E):
+# values and identifiers replaced by synthetic ones of the same length, one mapping
+# across the whole set, counts/timings/sizes/nesting kept. The input is mounted
+# read-only; the output directory must be new or empty, because a mapping is only
+# consistent within one run. Review the output before attaching it anywhere.
+# Usage: scripts/scrub-captures <in-dir> <out-dir>
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ $# -ne 2 || ! -d "$1" ]]; then
+  echo "usage: scripts/scrub-captures <in-dir> <out-dir>" >&2
+  exit 64
+fi
+in="$(cd "$1" && pwd)"
+mkdir -p "$2"
+out="$(cd "$2" && pwd)"
+if [[ -n "$(ls -A "$out")" ]]; then
+  echo "refused: $out is not empty (one run, one mapping)" >&2
+  exit 1
+fi
+case "$out/" in "$in/"*) echo "refused: the output is inside the input" >&2; exit 1 ;; esac
+
+scripts/run 8.3 true # builds the image on first use
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD:/app:ro" -v "$in:/in:ro" -v "$out:/out" -w /app \
+  wireprobe-companion-php:8.3 php tests/Tools/scrub-captures.php /in /out
