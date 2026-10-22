@@ -130,6 +130,27 @@ class ProbeNotification extends Notification
     }
 }
 
+/** A channel that delivers nothing: a second channel for one notification. */
+class ProbeChannel
+{
+    public function send(mixed $notifiable, Notification $notification): void {}
+}
+
+/** One notification over two channels: Laravel fires NotificationSending once per channel. */
+class ProbeTwoChannelNotification extends Notification
+{
+    /** @return list<string> */
+    public function via(mixed $notifiable): array
+    {
+        return ['mail', ProbeChannel::class];
+    }
+
+    public function toMail(mixed $notifiable): MailMessage
+    {
+        return (new MailMessage)->line('probe');
+    }
+}
+
 /** Credential tables that fail on first use, once: a collector fault in exactly one request. */
 class FlakyCredentialTables extends CredentialTables
 {

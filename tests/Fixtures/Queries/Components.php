@@ -12,6 +12,7 @@ use Livewire\Component;
 use Wireprobe\Companion\Tests\Fixtures\ProbeJob;
 use Wireprobe\Companion\Tests\Fixtures\ProbeMail;
 use Wireprobe\Companion\Tests\Fixtures\ProbeNotification;
+use Wireprobe\Companion\Tests\Fixtures\ProbeTwoChannelNotification;
 
 /** A parent: a repeated identical lookup in mount, a query built in render(), a lazy load in its template, five children. */
 class Fleet extends Component
@@ -160,6 +161,21 @@ class Outbox extends Component
         ProbeJob::dispatch()->onQueue('mail');
         Mail::to('crew@example.test')->send(new ProbeMail);
         Notification::route('mail', 'crew@example.test')->notify(new ProbeNotification);
+    }
+
+    /** One notification over two channels, one of them mail. */
+    public function sendTwoChannels(): void
+    {
+        Notification::route('mail', 'crew@example.test')->notify(new ProbeTwoChannelNotification);
+    }
+
+    /** One notification to two recipients: two sends. */
+    public function sendTwoRecipients(): void
+    {
+        Notification::send([
+            Notification::route('mail', 'crew@example.test'),
+            Notification::route('mail', 'bosun@example.test'),
+        ], new ProbeNotification);
     }
 
     /** A job sent to its connection's default queue: the event names no queue. */

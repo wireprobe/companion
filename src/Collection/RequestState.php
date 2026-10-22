@@ -34,6 +34,9 @@ final class RequestState
     /** @var array<string, list<array{type: string, name: string, queue?: string}>> */
     public array $effects = [];
 
+    /** @var array<string, true> notification ids already recorded: one send, every channel */
+    public array $notificationsSeen = [];
+
     /** The query collector's ledger, created on its first query. */
     public ?QueryLedger $queries = null;
 

@@ -69,6 +69,11 @@ final class EffectCollector
     {
         $this->record(function () use ($event) {
             $data = property_exists($event, 'data') && is_array($event->data) ? $event->data : [];
+            // The mail a notification's mail channel sends: the notification is the effect,
+            // already recorded from NotificationSending.
+            if (isset($data['__laravel_notification'])) {
+                return null;
+            }
             $mailable = $data['__laravel_mailable'] ?? null;
 
             // Laravel 10 does not name the mailable on this event.
@@ -78,14 +83,23 @@ final class EffectCollector
 
     private function notification(object $event): void
     {
-        $this->record(function () use ($event) {
+        $this->record(function (RequestState $state) use ($event) {
             $notification = $event->notification ?? null;
+            // NotificationSending fires once per channel; Laravel gives each recipient's
+            // send one id across its channels. One send, one effect.
+            $sendId = is_object($notification) && isset($notification->id) && is_string($notification->id) ? $notification->id : null;
+            if ($sendId !== null) {
+                if (isset($state->notificationsSeen[$sendId])) {
+                    return null;
+                }
+                $state->notificationsSeen[$sendId] = true;
+            }
 
             return ['type' => 'notification', 'name' => is_object($notification) ? get_class($notification) : 'notification'];
         });
     }
 
-    /** @param  callable(): array{type: string, name: string, queue?: string}  $effect */
+    /** @param  callable(RequestState): (array{type: string, name: string, queue?: string}|null)  $effect  null: nothing to record */
     private function record(callable $effect): void
     {
         $this->guard->run(self::NAME, function (RequestState $state) use ($effect) {
@@ -100,7 +114,11 @@ final class EffectCollector
             }
             $clipped = false;
             $entry = [];
-            foreach ($effect() as $field => $value) {
+            $fields = $effect($state);
+            if ($fields === null) {
+                return;
+            }
+            foreach ($fields as $field => $value) {
                 // A loop, not array_map: an arrow function would capture $clipped by value.
                 $entry[$field] = Caps::clip($value, Caps::NAME_CHARS, $clipped);
             }

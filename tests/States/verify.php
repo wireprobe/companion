@@ -112,8 +112,7 @@ $checks = [
             'validation capped at 40, noted' => $validation->count() === 40 && ($c['truncated'] ?? false) && in_array('validation_capped', codes($p), true),
             'a required_if entry with its rule' => $validation->contains(fn ($v) => $v['key'] === 'cargoCode' && in_array('RequiredIf', $v['rules'] ?? [], true)),
             'dotted keys' => $validation->contains(fn ($v) => str_starts_with($v['key'], 'manifest.line')),
-            // A mail-channel notification is also reported as a mail named "mail" (M6.3 unit 1 finding).
-            'a job, a mail and a notification' => collect($c['effects'] ?? [])->pluck('type')->unique()->sort()->values()->all() === ['job', 'mail', 'notification'],
+            'a job, a mail and a notification, once each' => collect($c['effects'] ?? [])->pluck('type')->sort()->values()->all() === ['job', 'mail', 'notification'],
         ];
     },
     'staging-variants' => fn (array $p) => ['emitted in staging' => ($p['app']['env'] ?? null) === 'staging'],
