@@ -21,8 +21,7 @@ describe('a mounted component', function () {
         expect($t)->toHaveKeys(['mount_ms', 'render_ms', 'view_ms', 'dehydrate_ms', 'total_ms'])
             ->not->toHaveKeys(['hydrate_ms', 'update_ms', 'call_ms'])
             ->and($t['view_ms'])->toBeLessThanOrEqual($t['render_ms'])
-            ->and(phaseSum($t))->toBeLessThanOrEqual($t['total_ms'] + 0.01)
-            ->and($t['total_ms'] - phaseSum($t))->toBeLessThan(2.0);
+            ->and(abs($t['total_ms'] - phaseSum($t)))->toBeLessThan(0.005);
     });
 
     it('starts mount before the component\'s own mount()', function () {
@@ -46,10 +45,12 @@ describe('a mounted component', function () {
         expect($children)->toHaveCount(2);
         foreach ($children as $child) {
             expect($child['parent'])->toBe($parent['id'])
+                ->and(abs($child['timings']['total_ms'] - phaseSum($child['timings'])))->toBeLessThan(0.005)
                 ->and($parent['timings']['render_ms'])->toBeGreaterThan($child['timings']['total_ms'])
                 ->and($parent['timings']['total_ms'])->toBeGreaterThan($child['timings']['total_ms']);
         }
         expect($parent)->not->toHaveKey('parent')
+            ->and(abs($parent['timings']['total_ms'] - phaseSum($parent['timings'])))->toBeLessThan(0.005)
             ->and($parent['memory']['net_bytes'])->toBeGreaterThan(1.5 * (1 << 20));
     });
 });
@@ -71,7 +72,7 @@ describe('an update', function () {
             ->and($t['call_ms'])->toBeGreaterThanOrEqual(15.0)
             ->and($t['render_ms'])->toBeGreaterThanOrEqual(12.0)
             ->and($t['render_ms'] - $t['view_ms'])->toBeGreaterThanOrEqual(12.0)
-            ->and($t['total_ms'] - phaseSum($t))->toBeLessThan(2.0);
+            ->and(abs($t['total_ms'] - phaseSum($t)))->toBeLessThan(0.005);
     });
 
     it('omits the phases that did not happen', function () {

@@ -225,8 +225,12 @@ final class LifecycleCollector
             $previous = $r->renderEnd;
         }
 
-        $t['dehydrate_ms'] = $ms($previous, $r->destroyAt);
-        $t['total_ms'] = $ms($r->first, $r->path === 'mount' ? ($r->mountFinish ?? $r->destroyAt) : $r->destroyAt);
+        // A mounted component's last boundary is its mount finisher: after
+        // destroy, Livewire still writes the snapshot into the HTML. That is
+        // dehydrate work, so dehydrate runs to it and the phases still tile.
+        $last = $r->path === 'mount' ? ($r->mountFinish ?? $r->destroyAt) : $r->destroyAt;
+        $t['dehydrate_ms'] = $ms($previous, $last);
+        $t['total_ms'] = $ms($r->first, $last);
 
         return array_filter($t, fn (?float $v) => $v !== null);
     }
