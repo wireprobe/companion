@@ -8,42 +8,43 @@
 #        GRID_JOBS=4 scripts/grid    rows in parallel (default 3)
 #
 # Laravel 10 and 11: every release of both lines is blocked by Composer's
-# security-advisory policy — four laravel/framework advisories with no fixed
-# 10.x/11.x release (M6.2 unit 1, pin 8). The narrowest opt-out is to ignore
-# exactly those four IDs, in this copy only; nothing else is relaxed.
+# security-advisory policy — five laravel/framework advisories with no fixed
+# 10.x/11.x release (four at M6.2 unit 1, pin 8; PKSA-b41t-wbzk-9q51 added
+# 2026-11-04). The narrowest opt-out is to ignore exactly those IDs, in this
+# copy only; nothing else is relaxed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Each row ignores exactly the advisories that block it, and no others:
-#  - Laravel 10/11: four laravel/framework advisories, no fixed 10.x/11.x release.
+#  - Laravel 10/11: five laravel/framework advisories, no fixed 10.x/11.x release.
 #  - PHP 8.1: Pest 2.34 (the last Pest for 8.1) needs PHPUnit 10.5 before 10.5.62, which
 #    one PHPUnit advisory blocks — a test-runner advisory, dev-only.
 #  - Livewire 3.4.5 (the derived floor): four livewire/livewire advisories; the floor is
 #    still a release an application can be locked to, so it is tested.
-L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq"'
+L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq","PKSA-b41t-wbzk-9q51"'
 PHP81_ADVISORIES='"PKSA-z3gr-8qht-p93v"'
 LW345_ADVISORIES='"PKSA-bgw4-5zmg-2njg","PKSA-g5js-3ypd-k2kr","PKSA-9tny-xycd-bd72","PKSA-zng9-t7vy-y8kf"'
 
 # row: name php laravel testbench livewire
 ROWS=(
-  "l10-php8.1-lw3.8.10 8.1 ^10.0 ^8.0 3.8.10"
-  "l10-php8.1-lw4.4.7  8.1 ^10.0 ^8.0 4.4.7"
+  "l10-php8.1-lw3.8.11 8.1 ^10.0 ^8.0 3.8.11"
+  "l10-php8.1-lw4.4.8  8.1 ^10.0 ^8.0 4.4.8"
   "l10-php8.1-lw3.4.5  8.1 ^10.0 ^8.0 3.4.5"
-  "l10-php8.3-lw3.8.10 8.3 ^10.0 ^8.0 3.8.10"
-  "l10-php8.3-lw4.4.7  8.3 ^10.0 ^8.0 4.4.7"
-  "l11-php8.2-lw3.8.10 8.2 ^11.0 ^9.0 3.8.10"
-  "l11-php8.2-lw4.4.7  8.2 ^11.0 ^9.0 4.4.7"
+  "l10-php8.3-lw3.8.11 8.3 ^10.0 ^8.0 3.8.11"
+  "l10-php8.3-lw4.4.8  8.3 ^10.0 ^8.0 4.4.8"
+  "l11-php8.2-lw3.8.11 8.2 ^11.0 ^9.0 3.8.11"
+  "l11-php8.2-lw4.4.8  8.2 ^11.0 ^9.0 4.4.8"
   "l11-php8.2-lw3.4.5  8.2 ^11.0 ^9.0 3.4.5"
-  "l11-php8.4-lw3.8.10 8.4 ^11.0 ^9.0 3.8.10"
-  "l11-php8.4-lw4.4.7  8.4 ^11.0 ^9.0 4.4.7"
-  "l12-php8.2-lw3.8.10 8.2 ^12.0 ^10.0 3.8.10"
-  "l12-php8.2-lw4.4.7  8.2 ^12.0 ^10.0 4.4.7"
-  "l12-php8.5-lw3.8.10 8.5 ^12.0 ^10.0 3.8.10"
-  "l12-php8.5-lw4.4.7  8.5 ^12.0 ^10.0 4.4.7"
-  "l13-php8.3-lw3.8.10 8.3 ^13.0 ^11.0 3.8.10"
-  "l13-php8.3-lw4.4.7  8.3 ^13.0 ^11.0 4.4.7"
-  "l13-php8.5-lw3.8.10 8.5 ^13.0 ^11.0 3.8.10"
-  "l13-php8.5-lw4.4.7  8.5 ^13.0 ^11.0 4.4.7"
+  "l11-php8.4-lw3.8.11 8.4 ^11.0 ^9.0 3.8.11"
+  "l11-php8.4-lw4.4.8  8.4 ^11.0 ^9.0 4.4.8"
+  "l12-php8.2-lw3.8.11 8.2 ^12.0 ^10.0 3.8.11"
+  "l12-php8.2-lw4.4.8  8.2 ^12.0 ^10.0 4.4.8"
+  "l12-php8.5-lw3.8.11 8.5 ^12.0 ^10.0 3.8.11"
+  "l12-php8.5-lw4.4.8  8.5 ^12.0 ^10.0 4.4.8"
+  "l13-php8.3-lw3.8.11 8.3 ^13.0 ^11.0 3.8.11"
+  "l13-php8.3-lw4.4.8  8.3 ^13.0 ^11.0 4.4.8"
+  "l13-php8.5-lw3.8.11 8.5 ^13.0 ^11.0 3.8.11"
+  "l13-php8.5-lw4.4.8  8.5 ^13.0 ^11.0 4.4.8"
 )
 
 if [[ "${1:-}" == "--list" ]]; then
