@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scrub captured payloads before they leave this machine (M6.3 brief, decision E):
+# Scrub captured payloads and panel frame recordings before they leave this machine (M6.3 brief, decision E; frames since M6.4):
 # values and identifiers replaced by synthetic ones of the same length, one mapping
 # across the whole set, counts/timings/sizes/nesting kept. The input is mounted
 # read-only; the output directory must be new or empty, because a mapping is only

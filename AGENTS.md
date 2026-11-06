@@ -66,7 +66,7 @@ scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floo
 scripts/skeleton <laravel> <livewire> <php> | --all   # a generated laravel/laravel skeleton, real HTTP, payloads verified
 scripts/octane frankenphp|swoole <livewire> | --all   # a real Octane worker: peak reset, leak test, one registration per worker
 scripts/state-captures <livewire> <out-dir>  # real payloads for the states no capture shows (caps, withheld, staging, faults), on a skeleton
-scripts/scrub-captures <in-dir> <out-dir>   # field captures → synthetic values and identifiers, one mapping, refuses on a leak
+scripts/scrub-captures <in-dir> <out-dir>   # field captures (payloads and panel frame recordings) → synthetic values and identifiers, one mapping, refuses on a leak
 ```
 
 The overlay never changes a tracked file of the extension repository (its rule 12): the

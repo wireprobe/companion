@@ -191,6 +191,61 @@ final class Scrub
     }
 
     /**
+     * The leak check over strings gathered elsewhere (the frame scrub's scrubbed fields).
+     *
+     * @param  list<string>  $strings  scrubbed output
+     */
+    public function leaksIn(array $strings): int
+    {
+        $out = [];
+        foreach ($strings as $text) {
+            foreach ($this->tokens($text) as $token) {
+                $out[$token] = true;
+            }
+        }
+        $leaked = 0;
+        foreach (array_keys($this->originals) as $original) {
+            foreach ($this->tokens((string) $original) as $token) {
+                if (isset($out[$token])) {
+                    $leaked++;
+                    break;
+                }
+            }
+        }
+
+        return $leaked;
+    }
+
+    /**
+     * The scrubbed strings of a scrubbed payload, for a leak check run elsewhere.
+     *
+     * @param  array<string, mixed>  $payload  scrubbed
+     * @return list<string>
+     */
+    public function payloadSurface(array $payload): array
+    {
+        return $this->surface($payload);
+    }
+
+    /** One value of a category, through the run's mapping (the frame scrub's entry point). */
+    public function token(string $category, string $original): string
+    {
+        return $this->map($category, $original);
+    }
+
+    /** A number: digits mapped, sign, point and type kept; a single digit kept. */
+    public function number(int|float $value): int|float
+    {
+        $text = (string) json_encode($value);
+        if (strlen(ltrim($text, '-')) < 2 || ! is_finite((float) $value) || stripos($text, 'e') !== false) {
+            return $value;
+        }
+        $mapped = json_decode($this->map('number', $text));
+
+        return is_float($value) ? (float) $mapped : (int) $mapped;
+    }
+
+    /**
      * The strings of the fields the scrub replaces, as they stand in the output.
      *
      * @return list<string>
