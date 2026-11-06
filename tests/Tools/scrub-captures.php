@@ -32,10 +32,14 @@ $written = [];
 $payloads = [];
 foreach ($files as $relative) {
     $capture = json_decode((string) file_get_contents("{$in}/{$relative}"), true, 512, JSON_THROW_ON_ERROR);
-    if (array_key_exists('frames', $capture)) {
+    if (is_array($capture) && array_key_exists('frames', $capture)) {
         $written[$relative] = $frames->recording($capture);
-    } else {
+    } elseif (is_array($capture) && array_key_exists('payload', $capture)) {
         $written[$relative] = $payloads[] = $scrub->capture($capture);
+    } else {
+        // Neither a payload capture nor a frame recording: nothing knows its fields.
+        fwrite(STDERR, "refused: {$relative} is neither {meta, payload} nor {meta, frames}; nothing written\n");
+        exit(1);
     }
 }
 

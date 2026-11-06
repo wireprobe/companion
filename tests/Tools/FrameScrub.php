@@ -3,6 +3,7 @@
 namespace Wireprobe\Companion\Tests\Tools;
 
 use Closure;
+use stdClass;
 
 /**
  * Scrubs a recording of the frames the extension's panel received (M6.4 brief, decision D
@@ -28,6 +29,9 @@ final class FrameScrub
 
     /** Effect keys are Livewire's vocabulary; their values are the application's. */
     private const HOST_WORDS = ['localhost', 'ddev', 'site', 'test', 'local', 'www', 'livewire', 'update'];
+
+    /** Request headers whose values are Livewire's or the browser's, never the application's. */
+    private const KEPT_HEADERS = ['content-type', 'x-livewire', 'accept', 'x-requested-with'];
 
     /** @var list<string> scrubbed strings as written, for the leak check */
     private array $surface = [];
@@ -144,13 +148,13 @@ final class FrameScrub
             'commit:error' => ['commitId' => 'keep', 'componentId' => 'keep', 'durationMs' => 'keep', 'error' => 'message'],
             'commit:skipped' => ['commitId' => 'keep', 'componentId' => 'keep', 'reason' => 'keep'],
             'action:start' => ['actionId' => 'keep', 'commitId' => 'keep', 'componentId' => 'keep',
-                'method' => 'segment', 'params' => 'value'],
+                'method' => 'method', 'params' => 'value'],
             'action:success' => ['actionId' => 'keep', 'commitId' => 'keep', 'componentId' => 'keep',
-                'method' => 'segment', 'durationMs' => 'keep'],
+                'method' => 'method', 'durationMs' => 'keep'],
             'action:error' => ['actionId' => 'keep', 'commitId' => 'keep', 'componentId' => 'keep',
-                'method' => 'segment', 'durationMs' => 'keep', 'error' => 'message'],
+                'method' => 'method', 'durationMs' => 'keep', 'error' => 'message'],
             'action:cancelled' => ['actionId' => 'keep', 'commitId' => 'keep', 'componentId' => 'keep',
-                'method' => 'segment', 'durationMs' => 'keep', 'reason' => 'keep'],
+                'method' => 'method', 'durationMs' => 'keep', 'reason' => 'keep'],
             'morph:done' => ['componentId' => 'keep', 'durationMs' => 'keep'],
             'event:dispatched' => ['commitId' => 'keep', 'componentId' => 'keep', 'name' => 'name', 'params' => 'value',
                 'self' => 'keep', 'targetName' => 'name', 'targetRef' => 'segment', 'targetEl' => 'message'],
@@ -219,12 +223,17 @@ final class FrameScrub
             return $this->value($value);
         }
 
+        if ($handler === 'html') {
+            return $this->html($value);
+        }
+
         return $this->emit(match ($handler) {
             'name' => $this->scrub->name($value),
             'segment' => $this->scrub->key($value),
+            // Livewire's own methods (`__dispatch`, `$refresh`, `$set`) are kept.
+            'method' => str_starts_with($value, '__') || str_starts_with($value, '$') ? $value : $this->scrub->key($value),
             'message' => $value === '' ? '' : $this->scrub->token('message', $value),
             'url' => $this->url($value),
-            'html' => $this->html($value),
             default => $this->scrub->token('message', $value),
         });
     }
@@ -284,7 +293,8 @@ final class FrameScrub
         }
 
         return $this->pick('snapshot', $component, [
-            'id' => 'keep', 'parentId' => 'keep', 'order' => 'keep', 'name' => 'name', 'state' => 'value',
+            'id' => 'keep', 'parentId' => 'keep', 'order' => 'keep', 'name' => 'name',
+            'state' => fn ($v) => $this->record($this->value($v)),
             'descriptor' => 'message', 'alpine' => fn ($v) => $this->forest($v),
             'badges' => function ($badges) {
                 $out = [];
@@ -294,7 +304,7 @@ final class FrameScrub
                         ? $this->emit($this->scrub->name($label)) : $label;
                 }
 
-                return $out;
+                return $this->record($out);
             },
         ]);
     }
@@ -310,7 +320,7 @@ final class FrameScrub
             'scopes' => fn ($scopes) => array_map(fn ($scope) => is_array($scope) ? $this->pick('alpine.scope', $scope, [
                 'componentId' => 'keep', 'index' => 'keep', 'parentScope' => 'keep', 'size' => 'keep',
                 'unreadKeys' => 'keep', 'inheritedKeys' => 'keep', 'key' => 'message', 'label' => 'message',
-                'name' => 'name', 'data' => 'value',
+                'name' => 'name', 'data' => fn ($v) => $this->record($this->value($v)),
             ]) : $scope, is_array($scopes) ? $scopes : []),
         ]);
     }
@@ -318,7 +328,10 @@ final class FrameScrub
     /** @return array<int|string, mixed> */
     private function headers(mixed $headers): array
     {
-        return array_map(fn ($h) => is_array($h) ? $this->pick('header', $h, ['name' => 'keep', 'value' => 'message']) : $h,
+        return array_map(fn ($h) => is_array($h) ? $this->pick('header', $h, [
+            'name' => 'keep',
+            'value' => in_array(strtolower((string) ($h['name'] ?? '')), self::KEPT_HEADERS, true) ? 'keep' : 'message',
+        ]) : $h,
             is_array($headers) ? $headers : []);
     }
 
@@ -327,10 +340,10 @@ final class FrameScrub
     {
         return array_map(fn ($e) => is_array($e) ? $this->pick($where, $e, [
             'componentId' => 'keep', 'commitIds' => 'keep', 'bytes' => 'keep', 'name' => 'name',
-            'data' => 'value', 'updates' => fn ($u) => $this->updates($u),
+            'data' => fn ($v) => $this->record($this->value($v)), 'updates' => fn ($u) => $this->record($this->updates($u)),
             'calls' => fn ($calls) => array_map(fn ($c) => is_array($c)
-                ? $this->pick('call', $c, ['method' => 'segment', 'params' => 'value']) : $c, is_array($calls) ? $calls : []),
-            'effects' => fn ($v) => $this->effects($v), 'htmlExcerpt' => 'html', 'redirect' => 'url',
+                ? $this->pick('call', $c, ['method' => 'method', 'params' => 'value']) : $c, is_array($calls) ? $calls : []),
+            'effects' => fn ($v) => $this->record($this->effects($v)), 'htmlExcerpt' => 'html', 'redirect' => 'url',
             'redirectUsingNavigate' => 'keep',
             'download' => fn ($d) => is_array($d) ? $this->pick('download', $d, ['name' => 'message', 'contentType' => 'keep']) : $d,
         ]) : $e, is_array($entries) ? $entries : []);
@@ -366,8 +379,9 @@ final class FrameScrub
                     'el' => 'message', 'ref' => 'segment',
                 ]) : $this->value($d), $value) : $this->value($value),
                 'redirect', 'url' => is_string($value) ? $this->emit($this->url($value)) : $this->value($value),
-                'html' => is_string($value) ? $this->emit($this->html($value)) : $this->value($value),
-                'redirectUsingNavigate' => $value,
+                'html' => is_string($value) ? $this->html($value) : $this->value($value),
+                // The extension's own: the size of the html it moved to htmlExcerpt.
+                'redirectUsingNavigate', 'htmlBytes' => $value,
                 default => $this->value($value),
             };
         }
@@ -430,24 +444,42 @@ final class FrameScrub
         return $out;
     }
 
-    /** HTML: tag and attribute names kept; attribute values and text mapped. */
+    /**
+     * HTML: tag names and the attribute names HTML, Livewire and Alpine define are kept;
+     * a `data-*` attribute's own name, attribute values, text and comments are mapped. Only
+     * the mapped parts go to the leak check — the kept structure is the same words on every
+     * page (`div`, `wire:name`, `label`) and would read as a leak of any value that shares one.
+     */
     public function html(string $html): string
     {
         return (string) preg_replace_callback('/<!--.*?-->|<[^>]*>|[^<]+/s', function (array $m): string {
             $chunk = $m[0];
             if (str_starts_with($chunk, '<!--')) {
-                return '<!--'.$this->text(substr($chunk, 4, -3)).'-->';
+                return '<!--'.$this->emit($this->text(substr($chunk, 4, -3))).'-->';
             }
-            if ($chunk[0] === '<') {
-                return (string) preg_replace_callback('/(=\s*)("[^"]*"|\'[^\']*\'|[^\s>"\']+)/', function (array $a): string {
-                    $quote = $a[2][0] === '"' || $a[2][0] === "'" ? $a[2][0] : '';
-                    $inner = $quote === '' ? $a[2] : substr($a[2], 1, -1);
-
-                    return $a[1].$quote.$this->text($inner).$quote;
-                }, $chunk);
+            if ($chunk[0] !== '<') {
+                return $this->emit($this->text($chunk));
+            }
+            if (! preg_match('#^(</?)([^\s>/]*)(.*)$#s', $chunk, $tag)) {
+                return $this->emit($this->text($chunk));
             }
 
-            return $this->text($chunk);
+            $attributes = (string) preg_replace_callback('/([^\s=>\/"\']+)(\s*=\s*)?("[^"]*"|\'[^\']*\'|[^\s>"\']+)?/', function (array $a): string {
+                $name = $a[1];
+                if (str_starts_with(strtolower($name), 'data-') && strlen($name) > 5) {
+                    $name = substr($name, 0, 5).$this->emit($this->scrub->token('segment', substr($name, 5)));
+                }
+                $value = $a[3] ?? '';
+                if ($value !== '') {
+                    $quote = $value[0] === '"' || $value[0] === "'" ? $value[0] : '';
+                    $inner = $quote === '' ? $value : substr($value, 1, -1);
+                    $value = $quote.$this->emit($this->text($inner)).$quote;
+                }
+
+                return $name.($a[2] ?? '').$value;
+            }, $tag[3]);
+
+            return $tag[1].$tag[2].$attributes;
         }, $html);
     }
 
@@ -465,6 +497,15 @@ final class FrameScrub
     private function text(string $text): string
     {
         return (string) preg_replace_callback('/[\p{L}\p{N}_]+/u', fn ($w) => $this->scrub->token('word', $w[0]), $text);
+    }
+
+    /**
+     * A field the protocol types as an object: PHP decodes `{}` to `[]`, which would re-encode
+     * as a list the panel rejects, so an empty one goes back out as `{}`.
+     */
+    private function record(mixed $value): mixed
+    {
+        return $value === [] ? new stdClass : $value;
     }
 
     private function emit(string $text): string

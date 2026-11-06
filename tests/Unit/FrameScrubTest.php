@@ -183,3 +183,46 @@ it('reports no leak on its own output, and counts a planted original', function 
     expect($scrub->leaksIn($frames->surface()))->toBe(0)
         ->and($scrub->leaksIn([...$frames->surface(), 'note: Papadaki']))->toBeGreaterThan(0);
 });
+
+it('maps an application data attribute\'s name, and keeps HTML, Livewire and Alpine names', function () {
+    $frames = new FrameScrub(new Scrub('salt'));
+    $html = $frames->html('<label for="email"><strong data-relayed x-show="open" wire:model.live="customerEmail" disabled>3 pings</strong></label>');
+
+    expect($html)->toStartWith('<label for="')
+        ->and($html)->toContain('<strong data-')
+        ->and($html)->toContain(' x-show="')
+        ->and($html)->toContain(' wire:model.live="')
+        ->and($html)->toContain(' disabled>')
+        ->and($html)->toEndWith('</strong></label>')
+        ->and($html)->not->toContain('relayed')
+        ->and($html)->not->toContain('customerEmail')
+        ->and($html)->not->toContain('pings')
+        ->and(strlen($html))->toBe(strlen('<label for="email"><strong data-relayed x-show="open" wire:model.live="customerEmail" disabled>3 pings</strong></label>'));
+});
+
+it('writes an empty object-typed field back as an object, not a list', function () {
+    $recording = frameRecording();
+    $recording['frames'][1]['data']['components'][0]['badges'] = [];
+    $recording['frames'][2]['data']['events'][2]['entries'][0]['updates'] = [];
+    $json = json_encode((new FrameScrub(new Scrub('salt')))->recording($recording));
+
+    expect($json)->toContain('"badges":{}')
+        ->and($json)->toContain('"updates":{}');
+});
+
+it('keeps Livewire\'s own headers, methods and the extension\'s html size', function () {
+    $recording = frameRecording();
+    $start = &$recording['frames'][2]['data']['events'][2];
+    $start['headers'][] = ['name' => 'X-Livewire', 'value' => '1'];
+    $start['entries'][0]['calls'][] = ['method' => '__dispatch', 'params' => ['invoice-reminded', ['customerEmail' => 'maria.papadaki@example.gr']]];
+    $start['entries'][0]['calls'][] = ['method' => '$refresh', 'params' => []];
+    $recording['frames'][2]['data']['events'][3]['entries'][0]['effects']['htmlBytes'] = 1388;
+    unset($start);
+    $events = (new FrameScrub(new Scrub('salt')))->recording($recording)['frames'][2]['data']['events'];
+
+    expect($events[2]['headers'][1])->toBe(['name' => 'X-Livewire', 'value' => '1'])
+        ->and($events[2]['headers'][0]['value'])->not->toBe('secrettokenvalue')
+        ->and(array_column($events[2]['entries'][0]['calls'], 'method'))->toContain('__dispatch', '$refresh')
+        ->and($events[2]['entries'][0]['calls'][1]['params'][0])->toBe($events[3]['entries'][0]['effects']['dispatches'][0]['name'])
+        ->and($events[3]['entries'][0]['effects']['htmlBytes'])->toBe(1388);
+});
