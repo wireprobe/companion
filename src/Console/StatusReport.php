@@ -147,6 +147,12 @@ final class StatusReport
         return 'This is the console\'s view: a web request can resolve a different environment if the web server or container hands PHP another APP_ENV.';
     }
 
+    /** What is never collected, by design: requests that cannot carry a payload. */
+    public function notCollected(): string
+    {
+        return 'Not collected: a request that asks for JSON and is not a Livewire update (a DataTables or API call) — no payload can ride on its response.';
+    }
+
     /** @return list<string> */
     public function unseen(): array
     {

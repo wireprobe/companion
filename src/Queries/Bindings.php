@@ -45,7 +45,9 @@ final class Bindings
         $context = hash_init('xxh128');
         hash_update($context, $statement);
         foreach ($bindings as $value) {
-            $canonical = self::canonical($value);
+            // The common scalars inline (one call per binding adds up on a whereIn); the
+            // same encoding as canonical(), which keeps the rest.
+            $canonical = is_int($value) ? 'i'.$value : (is_string($value) ? 's'.$value : self::canonical($value));
             hash_update($context, "\0".strlen($canonical).':'.$canonical);
         }
 

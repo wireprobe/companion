@@ -30,6 +30,11 @@ class OriginResolver
 
     private string $package;
 
+    private string $vendor;
+
+    /** @var array<string, string|null> file => relative path, per root (pure: safe process-wide) */
+    private array $relatives = [];
+
     private ?string $compiled = null;
 
     private ?string $entry = null;
@@ -42,6 +47,7 @@ class OriginResolver
         private readonly Capabilities $capabilities,
     ) {
         $this->root = rtrim($app->basePath(), '/').'/';
+        $this->vendor = $this->root.'vendor/';
         $this->package = dirname(__DIR__, 2).'/src/';
         $compiled = $app->make('config')->get('view.compiled');
         if (is_string($compiled) && ($real = realpath($compiled)) !== false) {
@@ -57,6 +63,8 @@ class OriginResolver
     public function setRoot(string $root): void
     {
         $this->root = rtrim($root, '/').'/';
+        $this->vendor = $this->root.'vendor/';
+        $this->relatives = [];
     }
 
     /**
@@ -79,8 +87,13 @@ class OriginResolver
                 return $this->compiledOrigin($file, $owner);
             }
 
-            $relative = $this->relative($file);
-            if ($relative === null || str_starts_with($relative, 'vendor/')) {
+            // Most frames are the framework's: skip them before any path work.
+            if (str_starts_with($file, $this->vendor)) {
+                continue;
+            }
+
+            $relative = $this->relatives[$file] ??= $this->relative($file) ?? '';
+            if ($relative === '' || str_starts_with($relative, 'vendor/')) {
                 continue;
             }
 

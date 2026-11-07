@@ -11,6 +11,15 @@ final class RequestState
     /** Wall-clock start of the request (microtime), for request.duration_ms. */
     public ?float $startedAt = null;
 
+    /**
+     * False for a request that cannot carry a payload — not a Livewire update and
+     * asking for JSON (a DataTables or API call): nothing is collected for it.
+     */
+    public bool $collecting = true;
+
+    /** This request's Livewire manager, resolved once: `false` when none is bound. */
+    public \Livewire\LivewireManager|false|null $livewire = null;
+
     public int $seq = 0;
 
     /** @var array<string, ComponentRecord> in first-boundary order */
@@ -61,6 +70,6 @@ final class RequestState
 
     public function enabled(string $collector): bool
     {
-        return ! isset($this->disabled[$collector]);
+        return $this->collecting && ! isset($this->disabled[$collector]);
     }
 }

@@ -57,11 +57,26 @@ final class DocumentChannel
             Current::resetState();
             $started = $request->server('REQUEST_TIME_FLOAT');
             $now = microtime(true);
-            Current::state()->startedAt = is_numeric($started) && (float) $started <= $now && (float) $started > $now - 3600
+            $state = Current::state();
+            $state->startedAt = is_numeric($started) && (float) $started <= $now && (float) $started > $now - 3600
                 ? (float) $started
                 : $now;
+            $state->collecting = self::collects($request);
         } catch (Throwable) {
         }
+    }
+
+    /**
+     * Whether a request can carry a payload, decided before anything runs: a Livewire
+     * update and a `wire:navigate` fetch always can; any other request that asks for JSON
+     * (a DataTables or API call) cannot — the payload rides only in an HTML document or a
+     * Livewire update — so nothing is collected for it.
+     */
+    public static function collects(Request $request): bool
+    {
+        return $request->headers->has('X-Livewire')
+            || $request->headers->has('X-Livewire-Navigate')
+            || ! $request->expectsJson();
     }
 
     private function inject(Request $request, Response $response): void

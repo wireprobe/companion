@@ -109,8 +109,12 @@ final class QueryCollector
     /** @return array{0: string|null, 1: Component|null} */
     private function owner(RequestState $state): array
     {
-        $current = Current::component();
-        if ($current !== null) {
+        if ($state->livewire === null) {
+            $container = Current::container();
+            $state->livewire = $container->bound('livewire') ? $container->make('livewire') : false;
+        }
+        $current = $state->livewire === false ? null : $state->livewire->current();
+        if ($current instanceof Component) {
             return [$current->getId(), $current];
         }
 

@@ -58,6 +58,9 @@ final class StatusCommand extends Command
         }
 
         $this->newLine();
+        $this->line('  '.$report->notCollected());
+
+        $this->newLine();
         $this->line('  '.$report->consoleNote());
         $this->line('  It cannot see, per request:');
         foreach ($report->unseen() as $cause) {
