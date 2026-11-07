@@ -103,6 +103,13 @@ final class QueryEmitter
             'max_ms' => round($row->max, 3),
             'first_seq' => Ints::safe($row->firstSeq),
         ];
+        // Every run's number, only where there is more than the first to tell.
+        if ($row->count > 1 && $row->runs !== []) {
+            $out['runs'] = array_map(Ints::safe(...), $row->runs);
+            if ($row->runsTruncated) {
+                $out['runs_truncated'] = true;
+            }
+        }
         if ($row->phase !== null) {
             $out['phase'] = $row->phase;
         }

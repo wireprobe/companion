@@ -2,6 +2,8 @@
 
 namespace Wireprobe\Companion\Collection;
 
+use Wireprobe\Companion\Payload\Caps;
+
 /**
  * One statement shape in one component (or at request level): exact counters
  * over every execution, and up to a cap of stored variants — one per
@@ -32,6 +34,11 @@ final class QueryRow
 
     public bool $variantsTruncated = false;
 
+    /** @var list<int> the request-wide number of each execution, ascending, at most the cap */
+    public array $runs = [];
+
+    public bool $runsTruncated = false;
+
     /** @var array{file: string, line?: int}|null */
     public ?array $origin = null;
 
@@ -50,9 +57,16 @@ final class QueryRow
     /**
      * @param  list<string|int|float|bool|null>  $bindings
      */
-    public function add(string $hash, float $ms, array $bindings, bool $cut, ?string $sample, int $storeMax): void
+    public function add(string $hash, float $ms, array $bindings, bool $cut, ?string $sample, int $storeMax, ?int $seq = null): void
     {
         $this->count++;
+        if ($seq !== null) {
+            if (count($this->runs) < Caps::RUNS) {
+                $this->runs[] = $seq;
+            } else {
+                $this->runsTruncated = true;
+            }
+        }
         $this->time += $ms;
         $this->max = max($this->max, $ms);
         $count = $this->variantCounts[$hash] = ($this->variantCounts[$hash] ?? 0) + 1;

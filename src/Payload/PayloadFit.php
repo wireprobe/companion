@@ -51,6 +51,18 @@ final class PayloadFit
     private function stages(): array
     {
         return [
+            // The least informative detail goes first: First seen still numbers each row.
+            'no run numbers' => fn (array $p) => $this->eachRowList($p, fn (array $rows) => array_map(
+                function (array $row) {
+                    if (! isset($row['runs'])) {
+                        return $row;
+                    }
+                    unset($row['runs']);
+
+                    return $row + ['runs_truncated' => true];
+                },
+                $rows,
+            )),
             'one variant per query row' => fn (array $p) => $this->eachRowList($p, fn (array $rows) => array_map(
                 fn (array $row) => isset($row['variants']) && count($row['variants']) > 1
                     ? ['variants' => array_slice($row['variants'], 0, 1), 'variants_truncated' => true] + $row

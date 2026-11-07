@@ -31,6 +31,8 @@ it('keeps every cap below the extension\'s', function (int $ours, int $theirs) {
     'variants' => [Caps::VARIANTS, extensionCap('definitions', 'CompanionOpenQueryRow', 'properties', 'variants')],
     'across' => [Caps::ACROSS, extensionCap('definitions', 'CompanionRequestQueries', 'properties', 'across')],
     'bindings' => [Caps::BINDINGS, extensionCap('definitions', 'CompanionQueryVariant', 'properties', 'bindings')],
+    'run numbers' => [Caps::RUNS, extensionCap('definitions', 'CompanionOpenQueryRow', 'properties', 'runs')],
+    'withheld run numbers' => [Caps::RUNS, extensionCap('definitions', 'CompanionWithheldQueryRow', 'properties', 'runs')],
     'binding chars' => [Caps::BINDING_CHARS, extensionCap('definitions', 'CompanionBindingString')],
     'sql chars' => [Caps::SQL_CHARS, extensionCap('definitions', 'CompanionOpenQueryRow', 'properties', 'sql')],
     'sample chars' => [Caps::SQL_CHARS, extensionCap('definitions', 'CompanionQueryVariant', 'properties', 'sample')],

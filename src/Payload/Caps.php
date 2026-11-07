@@ -31,6 +31,9 @@ final class Caps
     /** Bindings per variant (extension: 50). */
     public const BINDINGS = 40;
 
+    /** Execution numbers listed per query row, `runs` (extension: 50). */
+    public const RUNS = 40;
+
     /** Characters of one string binding (extension: 512). */
     public const BINDING_CHARS = 384;
 

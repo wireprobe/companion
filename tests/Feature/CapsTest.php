@@ -182,3 +182,33 @@ it('sheds query rows in steps, so a page past the size cap keeps its slowest que
         ->and(min($kept))->toBeGreaterThan(0)
         ->and(array_column($out['components'][0]['queries'], 'time_ms'))->toContain(0.19);
 });
+
+it('drops run numbers before any variant or row when a payload is over the size cap', function () {
+    $components = [];
+    $seq = 0;
+    for ($c = 0; $c < 20; $c++) {
+        $rows = [];
+        for ($r = 0; $r < 20; $r++) {
+            $first = $seq;
+            $rows[] = [
+                'sql' => 'select * from "items" where "id" = ?',
+                'count' => 40, 'distinct' => 1, 'time_ms' => 0.4, 'max_ms' => 0.01,
+                'first_seq' => $first, 'runs' => range($first, $first + 39),
+                'variants' => [['bindings' => [$r], 'count' => 40, 'time_ms' => 0.4]],
+            ];
+            $seq += 40;
+        }
+        $components[] = ['id' => "c{$c}", 'name' => "list.row-{$c}", 'queries' => $rows];
+    }
+    $state = new RequestState;
+    $out = (new PayloadFit)->fit(['v' => 1, 'components' => $components], fn (array $p) => $p, $state);
+
+    $reasons = array_column(array_values($state->notes), 'reason');
+    $row = $out['components'][0]['queries'][0];
+    expect(PayloadFit::bytes($out))->toBeLessThanOrEqual(Caps::PAYLOAD_BYTES)
+        ->and($reasons)->toBe(['the payload was fitted under its size cap: no run numbers'])
+        ->and($row)->not->toHaveKey('runs')
+        ->and($row['runs_truncated'])->toBeTrue()
+        ->and($row['variants'])->toHaveCount(1)
+        ->and($out['components'][0]['queries'])->toHaveCount(20);
+});

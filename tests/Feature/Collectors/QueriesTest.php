@@ -73,6 +73,43 @@ describe('a page — rows, attribution and the rollup', function () {
     });
 });
 
+describe('run numbers — every execution of a repeated row', function () {
+    it('lists each run of a repeated row in order, the first being first_seq; a single run lists none', function () {
+        $payload = bootPayload($this, 'fixture-fleet');
+        $fleet = componentNamed($payload, 'fixture-fleet');
+
+        $settings = rowLike($fleet['queries'], '"settings"');
+        $crews = rowLike($fleet['queries'], '"crews"');
+        expect($settings['runs'])->toHaveCount(3)
+            ->and($settings['runs'][0])->toBe($settings['first_seq'])
+            ->and($crews['runs'])->toHaveCount(5)
+            ->and($crews['runs'][0])->toBe($crews['first_seq']);
+        foreach ([$settings['runs'], $crews['runs']] as $runs) {
+            $sorted = $runs;
+            sort($sorted);
+            expect($runs)->toBe($sorted)->and(array_unique($runs))->toHaveCount(count($runs));
+        }
+        // Two rows never claim the same execution.
+        expect(array_intersect($settings['runs'], $crews['runs']))->toBe([]);
+
+        $single = rowLike($fleet['queries'], 'order by');
+        expect($single['count'])->toBe(1)
+            ->and($single)->not->toHaveKey('runs')
+            ->and($single)->not->toHaveKey('runs_truncated');
+        expect(contractErrors($payload))->toBeNull();
+    });
+
+    it('caps the run numbers and marks the list, the count staying exact', function () {
+        $dock = componentNamed(updatePayload($this, 'fixture-dock', calls: ['audit']), 'fixture-dock');
+
+        $fifty = rowLike($dock['queries'], 'exists(select');
+        expect($fifty['count'])->toBe(50)
+            ->and($fifty['runs'])->toHaveCount(Caps::RUNS)
+            ->and($fifty['runs'][0])->toBe($fifty['first_seq'])
+            ->and($fifty['runs_truncated'])->toBeTrue();
+    });
+});
+
 describe('an update — phases, grouping and caps', function () {
     it('attributes the restoration query to its component, in hydrate — or where first used, when lazy', function () {
         $dock = componentNamed(updatePayload($this, 'fixture-dock'), 'fixture-dock');

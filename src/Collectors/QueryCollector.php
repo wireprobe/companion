@@ -70,7 +70,7 @@ final class QueryCollector
                 $row = $ledger->rows[$key] = new QueryRow($owner, $connection, Caps::keep($shape), $seq, $phase, $withheld);
                 $row->origin = $this->origin($state, $ledger, $component);
             }
-            $row->add($hash, $ms, $bindings, $cut, $sql !== $shape ? Caps::keep($sql) : null, Caps::VARIANTS);
+            $row->add($hash, $ms, $bindings, $cut, $sql !== $shape ? Caps::keep($sql) : null, Caps::VARIANTS, $seq);
 
             if ($owner !== null) {
                 $across = $ledger->across[$shapeKey]
