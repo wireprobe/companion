@@ -153,3 +153,32 @@ it('survives a fault in boot registration: requests are served, the console says
         ->and(Artisan::call('wireprobe:status'))->toBe(0)
         ->and(Artisan::output())->toContain('injected boot fault');
 });
+
+it('sheds query rows in steps, so a page past the size cap keeps its slowest queries', function () {
+    // A page seen in a real application: 27 components of 19 rows, ten per component still
+    // over the cap — the old ladder's next step dropped every row.
+    $components = [];
+    $seq = 0;
+    for ($c = 0; $c < 27; $c++) {
+        $rows = [];
+        for ($r = 0; $r < 19; $r++) {
+            $rows[] = [
+                'sql' => 'select * from "invoices" where "invoices"."customer_id" = ? and "status" in (?, ?) /* '.str_repeat('x', 300).' */',
+                'count' => 1, 'distinct' => 1, 'time_ms' => 0.01 * ($r + 1), 'max_ms' => 0.01 * ($r + 1),
+                'first_seq' => $seq++, 'variants' => [['bindings' => [$c, 'a', 'b'], 'count' => 1, 'time_ms' => 0.01]],
+            ];
+        }
+        $components[] = ['id' => "c{$c}", 'name' => "billing.row-{$c}", 'queries' => $rows];
+    }
+    $state = new RequestState;
+    $out = (new PayloadFit)->fit(['v' => 1, 'components' => $components], fn (array $p) => $p, $state);
+
+    $reasons = array_column(array_values($state->notes), 'reason');
+    $kept = array_map(fn ($c) => count($c['queries'] ?? []), $out['components']);
+    expect(PayloadFit::bytes($out))->toBeLessThanOrEqual(Caps::PAYLOAD_BYTES)
+        ->and($reasons)->toContain('the payload was fitted under its size cap: the slowest ten query rows per component')
+        ->and($reasons)->not->toContain('the payload was fitted under its size cap: no query rows')
+        ->and(max($kept))->toBeLessThan(10)
+        ->and(min($kept))->toBeGreaterThan(0)
+        ->and(array_column($out['components'][0]['queries'], 'time_ms'))->toContain(0.19);
+});

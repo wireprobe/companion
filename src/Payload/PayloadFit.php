@@ -63,16 +63,9 @@ final class PayloadFit
                     : $row,
                 $rows,
             )),
-            'the slowest ten query rows per component' => fn (array $p) => $this->eachRowList($p, function (array $rows) {
-                if (count($rows) <= 10) {
-                    return $rows;
-                }
-                usort($rows, fn ($a, $b) => $b['time_ms'] <=> $a['time_ms']);
-                $rows = array_slice($rows, 0, 10);
-                usort($rows, fn ($a, $b) => $a['first_seq'] <=> $b['first_seq']);
-
-                return $rows;
-            }, cuts: true),
+            // Rows go in steps, slowest kept: a page heavy enough to need this is the
+            // page whose worst queries matter most, so no single step drops them all.
+            ...$this->slowestRows(),
             'no query rows' => function (array $p) {
                 $p = $this->eachRowList($p, fn () => [], cuts: true);
                 if (isset($p['request']['queries']['across'])) {
@@ -99,6 +92,31 @@ final class PayloadFit
                 return $p;
             },
         ];
+    }
+
+    /**
+     * The slowest N query rows per component (and at request level), for N = 10, 5, 3, 1.
+     *
+     * @return array<string, Closure(array<string, mixed>): array<string, mixed>>
+     */
+    private function slowestRows(): array
+    {
+        $stages = [];
+        foreach ([10 => 'ten', 5 => 'five', 3 => 'three', 1 => null] as $keep => $word) {
+            $reason = $word === null ? 'the slowest query row per component' : "the slowest {$word} query rows per component";
+            $stages[$reason] = fn (array $p) => $this->eachRowList($p, function (array $rows) use ($keep) {
+                if (count($rows) <= $keep) {
+                    return $rows;
+                }
+                usort($rows, fn ($a, $b) => $b['time_ms'] <=> $a['time_ms']);
+                $rows = array_slice($rows, 0, $keep);
+                usort($rows, fn ($a, $b) => $a['first_seq'] <=> $b['first_seq']);
+
+                return $rows;
+            }, cuts: true);
+        }
+
+        return $stages;
     }
 
     /**
