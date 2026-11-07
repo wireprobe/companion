@@ -226,3 +226,14 @@ it('keeps Livewire\'s own headers, methods and the extension\'s html size', func
         ->and($events[2]['entries'][0]['calls'][1]['params'][0])->toBe($events[3]['entries'][0]['effects']['dispatches'][0]['name'])
         ->and($events[3]['entries'][0]['effects']['htmlBytes'])->toBe(1388);
 });
+
+it('keeps an empty object anywhere in a value tree as an object', function () {
+    $json = json_encode(['meta' => ['app' => 'x'], 'frames' => [['pv' => 1, 'kind' => 'evt', 'data' => ['sessionId' => 's', 'seq' => 1, 'events' => [
+        ['type' => 'component:state', 'ts' => 1, 'component' => ['id' => 'a', 'name' => 'list', 'parentId' => null, 'order' => 0,
+            'state' => ['rows' => [['meta' => new stdClass, 'tags' => []]], 'filters' => new stdClass], 'badges' => new stdClass]],
+    ]]]]]);
+    $out = json_encode((new FrameScrub(new Scrub('salt')))->recording(FrameScrub::decode((string) $json)));
+
+    expect(substr_count((string) $out, '{}'))->toBe(3)
+        ->and($out)->toContain('[]');
+});

@@ -42,6 +42,25 @@ final class FrameScrub
     public function __construct(private readonly Scrub $scrub) {}
 
     /**
+     * JSON as the scrub reads it: objects as arrays, except an empty object, which stays an
+     * object so it is written back as `{}` (decoding to arrays would make it `[]`, a list).
+     */
+    public static function decode(string $json): mixed
+    {
+        $convert = function (mixed $node) use (&$convert): mixed {
+            if ($node instanceof stdClass) {
+                $vars = get_object_vars($node);
+
+                return $vars === [] ? $node : array_map($convert, $vars);
+            }
+
+            return is_array($node) ? array_map($convert, $node) : $node;
+        };
+
+        return $convert(json_decode($json, false, 512, JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @param  array<string, mixed>  $recording
      * @return array<string, mixed>
      */
@@ -226,6 +245,9 @@ final class FrameScrub
         if ($handler === 'html') {
             return $this->html($value);
         }
+        if ($handler === 'url') {
+            return $this->url($value);
+        }
 
         return $this->emit(match ($handler) {
             'name' => $this->scrub->name($value),
@@ -233,7 +255,6 @@ final class FrameScrub
             // Livewire's own methods (`__dispatch`, `$refresh`, `$set`) are kept.
             'method' => str_starts_with($value, '__') || str_starts_with($value, '$') ? $value : $this->scrub->key($value),
             'message' => $value === '' ? '' : $this->scrub->token('message', $value),
-            'url' => $this->url($value),
             default => $this->scrub->token('message', $value),
         });
     }
@@ -246,6 +267,9 @@ final class FrameScrub
         }
         if (is_int($value) || is_float($value)) {
             return $this->scrub->number($value);
+        }
+        if ($value instanceof stdClass) {
+            return $value; // an empty object: nothing to scrub
         }
         if (! is_array($value)) {
             return $value;
@@ -378,7 +402,7 @@ final class FrameScrub
                     'name' => 'name', 'params' => 'value', 'self' => 'keep', 'to' => 'name', 'component' => 'name',
                     'el' => 'message', 'ref' => 'segment',
                 ]) : $this->value($d), $value) : $this->value($value),
-                'redirect', 'url' => is_string($value) ? $this->emit($this->url($value)) : $this->value($value),
+                'redirect', 'url' => is_string($value) ? $this->url($value) : $this->value($value),
                 'html' => is_string($value) ? $this->html($value) : $this->value($value),
                 // The extension's own: the size of the html it moved to htmlExcerpt.
                 'redirectUsingNavigate', 'htmlBytes' => $value,
@@ -418,11 +442,11 @@ final class FrameScrub
     public function url(string $url): string
     {
         if (! preg_match('#^(?:(?<scheme>[a-z][a-z0-9+.-]*:)?//(?<host>[^/?\#:]*)(?<port>:\d+)?)?(?<path>[^?\#]*)(?:\?(?<query>[^\#]*))?(?:\#(?<frag>.*))?$#i', $url, $m)) {
-            return $this->scrub->token('message', $url);
+            return $this->emit($this->scrub->token('message', $url));
         }
         $out = '';
         if ($m['host'] !== '' || str_starts_with($url, '//') || $m['scheme'] !== '') {
-            $labels = array_map(fn ($l) => in_array($l, self::HOST_WORDS, true) || $l === '' ? $l : $this->scrub->token('segment', $l),
+            $labels = array_map(fn ($l) => in_array($l, self::HOST_WORDS, true) || $l === '' ? $l : $this->emit($this->scrub->token('segment', $l)),
                 explode('.', $m['host']));
             $out .= $m['scheme'].'//'.implode('.', $labels).$m['port'];
         }
@@ -431,14 +455,14 @@ final class FrameScrub
             if ($segment === '' || ctype_digit($segment) || in_array($segment, self::HOST_WORDS, true) || preg_match('/^livewire-[0-9a-f]+$/', $segment)) {
                 continue;
             }
-            $segments[$i] = $this->scrub->key($segment);
+            $segments[$i] = $this->emit($this->scrub->key($segment));
         }
         $out .= implode('/', $segments);
         if (isset($m['query']) && $m['query'] !== '') {
-            $out .= '?'.preg_replace_callback('/([^&=]+)(=?)([^&]*)/', fn ($q) => $this->scrub->key(urldecode($q[1])).$q[2].($q[3] === '' ? '' : $this->scrub->token('value', urldecode($q[3]))), $m['query']);
+            $out .= '?'.preg_replace_callback('/([^&=]+)(=?)([^&]*)/', fn ($q) => $this->emit($this->scrub->key(urldecode($q[1]))).$q[2].($q[3] === '' ? '' : $this->emit($this->scrub->token('value', urldecode($q[3])))), $m['query']);
         }
         if (isset($m['frag']) && $m['frag'] !== '') {
-            $out .= '#'.$this->scrub->key($m['frag']);
+            $out .= '#'.$this->emit($this->scrub->key($m['frag']));
         }
 
         return $out;

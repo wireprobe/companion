@@ -31,7 +31,8 @@ $frames = new FrameScrub($scrub);
 $written = [];
 $payloads = [];
 foreach ($files as $relative) {
-    $capture = json_decode((string) file_get_contents("{$in}/{$relative}"), true, 512, JSON_THROW_ON_ERROR);
+    // Empty objects stay objects, so a recording keeps its `{}` (a payload's `{}` likewise).
+    $capture = FrameScrub::decode((string) file_get_contents("{$in}/{$relative}"));
     if (is_array($capture) && array_key_exists('frames', $capture)) {
         $written[$relative] = $frames->recording($capture);
     } elseif (is_array($capture) && array_key_exists('payload', $capture)) {
