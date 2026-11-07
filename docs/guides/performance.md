@@ -94,6 +94,18 @@ building queries, preparing data. For `voyage-board` above: Render 1.40, View 1.
 The Queries view says which: every query row names the phase it first ran in, in these same
 words (*mount*, *hydrate*, *updates*, *actions*, *render*, *dehydrate*), and the file and line.
 
+**How much of a phase was queries.** Each phase line in the phases block (Details on the
+Performance tab, and the Requests detail's server timing) says how many queries ran in it and how
+long they took: *Mount · 14 queries 2.01 ms* beside 382.35. The footnote names the rule: *Query
+time sits under the phase each query first ran in, all its runs counted there* — the payload records
+the phase of a query's first run, so a query that ran again in a later phase counts in full under its
+first. On a parent, the query time is the component's own; its children's are in theirs.
+
+**A large phase with little query time is your PHP.** A field app's matching page spent 414 ms of a
+482 ms load in Mount, with its 14 queries taking about 2 ms of it: the time was the component
+comparing 549 records in memory — collection lookups and Eloquent attribute reads in a loop. The
+panel stops at the phase; the next tool is a profiler (xhprof, SPX), which names the function.
+
 ## 4. Totals
 
 - **A parent's total includes its children's.** A child mounted from the parent's template runs
@@ -136,6 +148,10 @@ Performance list and in Diagnostics.
 ## 6. Debug mode does not change the numbers
 
 The companion measures the same way with `APP_DEBUG` on or off; nothing in the payload reads it.
+Checked on a field app — the same pages twenty times each way: the payloads were identical apart
+from `app.debug` itself, and the timings agreed except **Dehydrate, which was faster with debug
+off** (0.27 ms against 1.3–2.3 ms on one page). That difference is Livewire's: it does extra work in
+that phase in debug mode, and the numbers show it as it is.
 
 Livewire has its own profiler, active only in debug mode. For anyone comparing: the companion's
 Render agrees with Livewire's `render` span, Actions with its `call` spans, and Hydrate + Updates
@@ -152,6 +168,23 @@ the HTML, which Livewire's span does not include.
   21.49 ms and in no component's total.
 - **Anything that runs after the response is built**: terminable middleware, `defer()`.
 - **Queued work**: a dispatched job shows under Effects, but its run is another process.
+- **Requests that ask for JSON** and are not Livewire updates — a DataTables call, an API
+  endpoint: no payload can ride on their response, so the companion does not collect for them at
+  all. `wireprobe:status` says so.
+
+## 7a. What the companion costs
+
+Measuring has a cost, and it grows with the queries a request runs — most with how many
+distinct statements they include: each distinct statement is scanned once (to find framework
+credential tables), and each query gets a backtrace for its origin. On ordinary pages and Livewire
+updates it is small; on query-heavy pages it is noticeable. Measured on the field apps (a desktop
+Ryzen 9 9900X, PHP 8.2–8.5 under ddev): ordinary pages and updates +0.3 to +1.8 ms, 0–3 % of the
+request's server time; pages of 50–80 queries with 40+ distinct statements +2.8 to +3.9 ms, 5–6 %.
+A slower machine or an older PHP raises the milliseconds; the share moves less.
+
+To see it on your own application, load the same page with `WIREPROBE_ENABLED=false` and compare.
+Part of it lands inside the phases: a query is recorded while its phase is open, so a component
+that runs many queries carries a little of the companion's cost in its own numbers.
 
 ## 8. Queries and Performance together: the voyage board
 

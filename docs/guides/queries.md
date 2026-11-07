@@ -148,6 +148,11 @@ The rollup counts executions that ran *inside* a component only. A shape that al
 every component (section 8) shows those runs under **Outside components**, not in the
 cross-component count.
 
+**In the field** the shape is the same at a larger scale: a billing page of 27 components, nine
+child components each running the same 19 queries — 322 rows, 589 executions, 45 distinct
+statements, and **Across components** full at its cap of 20 entries. A page like that is also the
+one most likely to pass the payload's size cap; section 10 says what the companion keeps then.
+
 ## 4. Reading the phase
 
 **First seen · phase · origin** names the lifecycle phase that was open when the shape *first*
@@ -182,6 +187,14 @@ in Details under **First seen**.
 - A row may have no origin at all — *no origin recorded* — when no frame outside `vendor/` ran
   it: middleware, the session, a framework job. Every row under Outside components is like this
   on the demo.
+- In a layered app the origin is the line that **builds** the query, which is often not the
+  component: on a field app whose components call services, actions and traits, most origins were
+  `app/Services/…`, `app/Actions/…` and `app/Traits/…`, the component's own file only for what
+  `render()` queries itself. To find the caller, read the phase (section 4) and the component's
+  group: the row is in the group of the component that was running.
+- A Blade origin appears only when the template itself queries — a lazy-loaded relation in a
+  `@foreach`. An app whose components prepare everything in `render()` shows none, on Livewire 3
+  and 4 alike.
 
 ## 6. Execution order
 
@@ -245,7 +258,19 @@ values, and a lock marks the row. Select it and Details gives the reason:
 A withheld row keeps everything but values: **Count**, **Distinct**, the times and the order are
 exact, and **Variants · bindings** says *bindings withheld — framework credential table
 sessions*. The SQL text is sent only when it provably carries no literal values; otherwise the
-row reads *statement withheld · table api_credentials*.
+row reads *statement withheld · table api_credentials*, and Details adds why: *The statement text
+is withheld too: it contains a literal value, and on a credential table a literal could be the very
+value the table holds. Counts and times stay exact.*
+
+A literal can come from Laravel rather than from your code. On a field app, every query on
+`notifications` showed as *statement withheld*: the model filters on a JSON column,
+`where('data->team_id', …)`, and on MySQL Laravel writes that as `json_extract(data,
+'$."team_id"')` — the JSON path is a quoted string in the SQL. The scanner cannot tell a JSON
+path from a quoted secret, so on a credential table it withholds the statement. Queries on the same
+table without a literal keep their SQL.
+
+Laravel's rate limiter reads and writes the `cache` table, so a component that calls
+`RateLimiter::hit()` shows withheld `cache` rows in its own group, at the line that calls it.
 
 Every page using the database session driver shows two such rows outside components:
 
@@ -272,10 +297,22 @@ again before writing it.
   has — never appears in an update, while the page load shows the same write as the withheld
   `insert into "sessions"` row.
 - **Values past the variants cap.** Counts stay exact (section 1); the list of values does not.
+- **Bindings past 40 in one statement.** A `whereIn` with 117 ids keeps the first 40; the variant
+  shows *[bindings cut by the companion]* and the payload notes *some values were shortened to fit
+  the payload*. A string binding is cut at 384 characters the same way.
+- **Requests that ask for JSON** and are not Livewire updates — DataTables, API calls. No payload
+  can ride on their response, so the companion does not collect for them; their queries appear
+  nowhere.
 - **Lists past their caps.** The companion sends at most 80 rows per component, 80 components
   and 20 cross-component entries, keeping the largest; a cut list says *80 rows listed* with a
   *truncated* badge on the group, *80 components listed* in the Performance tab, or *List
   capped at 20* above the cross-component entries, and quotes the companion's note.
+- **Detail past the payload's size cap (96 KiB).** The companion sheds detail in steps until the
+  payload fits: one variant per row, then no variants, then the **slowest 10, 5, 3, then 1** query
+  rows per component, and only after that no rows. Each step it took is a note — *the payload was
+  fitted under its size cap: the slowest five query rows per component*. Counts, times and the
+  cross-component rollup stay exact: the billing page in section 3 kept up to five rows per
+  component and all 20 cross-component entries, in 72 KB.
 
 ## 11. Worked example: count cargo
 
