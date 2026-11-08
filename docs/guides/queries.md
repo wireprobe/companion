@@ -220,8 +220,9 @@ executions between are that row's.
 Details names them: for a row that ran more than once, **Ran at** lists every run —
 `#5, #6, #7, …, #16` — so a gap is read off rather than worked out. A very long list is capped
 and says so (*first 40 of 120 listed*; the count stays exact). A payload from an older companion
-carries no run numbers, and Details says *the companion did not number the later runs*; one
-fitted under the size cap says they *were not listed, to fit the payload under its size cap*.
+carries no run numbers, and Details says so — *#5 first · the companion did not number the later
+11*; one fitted under the size cap says *the later 11 were not listed, to fit the payload under its
+size cap*.
 
 ## 7. Slowest versus mean
 
