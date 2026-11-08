@@ -23,8 +23,10 @@ Click a row (or move with the arrow keys) and **Details**, beside the list or be
 panel is narrow, shows that component: who it is, its phases one per line, its children and its
 queries.
 
-The same phases block appears inside each request in the **Requests** tab, under **Server
-timing · as the companion measured it**, for each component that request touched.
+The same phases block appears inside each request in the **Requests** tab, on its **Server**
+sub-tab: one section per component the request touched, headed by the component, with its phases,
+its net memory change and its server effects. The **Overview** sub-tab gives each component's
+server line in one row — total, the largest phase, queries, net memory — with a link to Server.
 
 ## 1. The phases
 
@@ -95,7 +97,7 @@ The Queries view says which: every query row names the phase it first ran in, in
 words (*mount*, *hydrate*, *updates*, *actions*, *render*, *dehydrate*), and the file and line.
 
 **How much of a phase was queries.** Each phase line in the phases block (Details on the
-Performance tab, and the Requests detail's server timing) says how many queries ran in it and how
+Performance tab, a query's Details, and the Requests tab's Server sub-tab) says how many queries ran in it and how
 long they took: *Mount · 14 queries 2.01 ms* beside 382.35. The footnote names the rule: *Query
 time sits under the phase each query first ran in, all its runs counted there* — the payload records
 the phase of a query's first run, so a query that ran again in a later phase counts in full under its

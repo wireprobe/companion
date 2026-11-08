@@ -13,9 +13,15 @@ request.**
 
 Open the Wireprobe panel in DevTools and choose **Server**. The list on the left has one row per
 response the companion annotated on this page — the **page load** first, then each Livewire
-update, newest at the top. A ⚠ in the **Queries** column marks a payload with an N+1 label in it.
-The detail follows the newest payload until you pick one; a pick is **Pinned**, and **Jump to
-newest** goes back to following.
+update and each `wire:navigate` visit (a **navigation** row: the visit fetched a whole page),
+newest at the top. Each row starts with an icon for its kind. A ⚠ in the **Queries** column marks
+a payload with an N+1 label in it. The detail follows the newest payload until you pick one; a
+pick is **Pinned**, and **Jump to newest** goes back to following.
+
+An update's row ends with an arrow, **Open request**, and the detail's summary line carries the
+same link: it switches to the **Requests** tab with the request that payload rode selected. A page
+load or a navigation has no request, so no link. Once the Requests tab has let an old request go,
+the summary says *request no longer in the list* instead.
 
 The detail opens with a summary line — `request 21.49 ms · peak memory 2.0 MB · 33 queries in
 9.14 ms · 20 duplicates · 11 components` for the demo's page load — and two tabs, **Queries**
@@ -26,8 +32,9 @@ panel is narrow). A click selects a row and Details shows it; with a row focused
 keys move the selection (Page Up/Down, Home and End too). **Sort** orders rows by **Time**
 (total time, the default), **Count** or **Order** (when each shape first ran).
 
-The same list appears inside each request in the **Requests** tab, as **Queries · server**,
-where a click expands a row in place instead.
+Inside each request, the **Requests** tab's **Server** sub-tab shows a summary of these queries
+— the count, the time, the labels that fired, the rows withheld — with **Open in Server**, which
+brings you here with that request's payload selected. The full list is read here only.
 
 ## 1. Shapes and variants
 
@@ -210,6 +217,12 @@ The jump from #5 to #17 is the loop: the ships shape ran twelve times from #5, s
 its own repeats, not shown as rows. A gap after a row is how a loop looks in this column: the
 executions between are that row's.
 
+Details names them: for a row that ran more than once, **Ran at** lists every run —
+`#5, #6, #7, …, #16` — so a gap is read off rather than worked out. A very long list is capped
+and says so (*first 40 of 120 listed*; the count stays exact). A payload from an older companion
+carries no run numbers, and Details says *the companion did not number the later runs*; one
+fitted under the size cap says they *were not listed, to fit the payload under its size cap*.
+
 ## 7. Slowest versus mean
 
 **Mean** is total ÷ count; **Slowest** is the single worst execution. When they are close, every
@@ -236,7 +249,8 @@ The list has three sections:
 Each section hides and shows from its header. Query counts are **exclusive** — each query is in
 exactly one group — while time and memory in the Performance tab are **inclusive** (a parent's
 total contains its children's). Select a row and Details shows the Performance of the component
-that ran it, with the row's share named: *1 run · 0.03 ms in total, counted inside ship-editor's
+that ran it — its phases stacked one per line, as in the Performance tab — with the row's share
+named: *1 run · 0.03 ms in total, counted inside ship-editor's
 0.45 ms total.* A row outside components has no component to count it: *Ran outside every
 component, so it is in no component's total — its 0.38 ms counts toward the request's 21.49 ms
 only.*
