@@ -18,9 +18,9 @@ docker compose --project-directory "$ext" -f "$ext/compose.yaml" exec -T "demo-$
   < "$here/tests/Demo/capture.php" > "$out"
 
 # Each request the capture makes that a fixture describes. The rest (audit,
-# notify, port) are captured for the record only.
-labels=(boot update)
-[[ "$major" == v3 ]] && labels+=(update-rename update-provision)
+# port) are captured for the record only.
+labels=(boot update update-provision update-notify)
+[[ "$major" == v3 ]] && labels+=(update-rename)
 status=0
 for label in "${labels[@]}"; do
   python3 "$here/tests/Demo/compare.py" "$fixtures/$major-$label.json" "$out" "$label" || status=1
