@@ -24,8 +24,8 @@ load or a navigation has no request, so no link. Once the Requests tab has let a
 the summary says *request no longer in the list* instead.
 
 The detail opens with a summary line — `request 21.49 ms · peak memory 2.0 MB · 33 queries in
-9.14 ms · 20 duplicates · 11 components` for the demo's page load — and two tabs, **Queries**
-and **Performance**. This guide is about the first one.
+9.14 ms · 20 duplicates · 11 components` for the demo's page load — and three tabs, **Queries**,
+**Performance** and **Effects**. This guide is about the first one.
 
 The Queries tab is a list on the left and **Details** on the right (below the list when the
 panel is narrow). A click selects a row and Details shows it; with a row focused, the arrow

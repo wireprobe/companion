@@ -17,7 +17,7 @@ component the request touched: its name and short id, a **Phases** bar, **Total 
 memory change**. **Sort** orders by **Total** (largest first, the default) or **Order** (as the
 request met them). Children sit under their parent, indented; a parent's row says *6 children*
 and folds them away with its chevron. **Effects** — the jobs, mail and notifications the request
-dispatched — follow the list.
+dispatched — are on their own tab beside Performance, its count the number dispatched.
 
 Click a row (or move with the arrow keys) and **Details**, beside the list or below it when the
 panel is narrow, shows that component: who it is, its phases one per line, its children and its
