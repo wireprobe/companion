@@ -14,8 +14,9 @@ request.**
 Open the Wireprobe panel in DevTools and choose **Server**. The list on the left has one row per
 response the companion annotated on this page — the **page load** first, then each Livewire
 update and each `wire:navigate` visit (a **navigation** row: the visit fetched a whole page),
-newest at the top. Each row starts with an icon and the word for its kind, then the component. A ⚠ in
-the **Q** column (the payload's query count) marks a payload with an N+1 label in it. The detail follows the newest payload until you pick one; a
+newest at the top. Each row starts with an icon and the word for its kind, then what it carried: an
+update's component, or the number of components on a page load or a navigation. A ⚠ in the
+**Queries** column (the payload's query count) marks a payload with an N+1 label in it. The detail follows the newest payload until you pick one; a
 pick is **Pinned**, and **Jump to newest** goes back to following.
 
 An update's row ends with an arrow, **Open request**, and the detail's summary line carries the
@@ -320,7 +321,7 @@ again before writing it.
   nowhere.
 - **Lists past their caps.** The companion sends at most 80 rows per component, 80 components
   and 20 cross-component entries, keeping the largest; a cut list says *80 rows listed* with a
-  *truncated* badge on the group, *80 components listed* in the Performance tab, or *List
+  ⚠ *truncated* mark on the group, *80 components listed* in the Performance tab, or *List
   capped at 20* above the cross-component entries, and quotes the companion's note.
 - **Detail past the payload's size cap (96 KiB).** The companion sheds detail in steps until the
   payload fits: one variant per row, then no variants, then the **slowest 10, 5, 3, then 1** query
@@ -344,7 +345,7 @@ public function countCargo(): void
 ```
 
 **Find.** Click **count cargo** on `/harbor`. A new **update** row for `ship-log` appears at the
-top of the Server list with ⚠ and **8** in its **Q** column; the summary reads *8 queries*.
+top of the Server list with ⚠ and **8** in its **Queries** column; the summary reads *8 queries*.
 
 **Read.** Under By component, `ship-log` has two rows:
 
