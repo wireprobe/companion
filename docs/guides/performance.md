@@ -239,7 +239,7 @@ $voyages = Voyage::query()->with('ship')
 | View inside Render | 0.98 | 0.11 |
 | Render minus View | 0.31 | 0.61 |
 | Total | 1.47 | 0.90 |
-| ships query | 12 runs, 6 values, phase render, the Blade file | 1 run, phase render, `VoyageBoard.php:21` |
+| ships query | 12 runs, 6 values, phase render, the Blade file | 1 run, phase render, `VoyageBoard.php:40` |
 
 View fell by nearly 0.9 ms; Render minus View *rose*, because the ships query now runs in
 `render()` — the work moved out of the template, and there is far less of it. The query row moved
