@@ -293,9 +293,11 @@ to +3.9 ms (5–6 %). A slower machine or an older PHP raises the milliseconds; 
 less. To see the cost on your own application, compare the same page with
 `WIREPROBE_ENABLED=false`.
 
-**Size.** A payload over 96 KiB is fitted in steps — fewer variants, then the slowest 10, 5, 3,
-1 query rows per component — and says which step it took; counts, timings and the
-cross-component rollup stay exact.
+**Size.** A payload over 96 KiB is fitted in steps, the least informative detail first: each
+query row's run numbers, then its variants, then all but the slowest 10, 5, 3 and 1 query rows
+per component. Only after that do the rows themselves go, then validation and effects, then the
+component list. The payload says which step it took, and the request's own counts and timings
+stay exact at every step.
 
 **Caps.** Every list has a cap, and a cap that fires marks what it cut and adds a note. Counts
 stay exact whatever was cut.
