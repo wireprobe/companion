@@ -3,10 +3,11 @@
 # fixture overlay in tests/Skeleton/overlay, on the database drivers for
 # sessions, cache and queue. Run from the repository root.
 
-# The five laravel/framework advisories that block every 10.x/11.x release
-# (four at M6.2 unit 1, pin 8; PKSA-b41t-wbzk-9q51 added 2026-11-04), and the
-# PHPUnit one Pest 2.34 meets on PHP 8.1.
-SKELETON_L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq","PKSA-b41t-wbzk-9q51"'
+# The six laravel/framework advisories that block every 10.x/11.x release
+# (four at M6.2 unit 1, pin 8; PKSA-b41t-wbzk-9q51 added 2026-11-04;
+# PKSA-yxbx-3c9s-cjt9 added 2026-11-19), and the PHPUnit one Pest 2.34 meets
+# on PHP 8.1.
+SKELETON_L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq","PKSA-b41t-wbzk-9q51","PKSA-yxbx-3c9s-cjt9"'
 
 export_package() {
   rm -rf build/export && mkdir -p build/export && cp -r composer.json config src build/export/
