@@ -19,6 +19,7 @@ Free and open source, under the [MIT licence](LICENSE).
 - [Reading the numbers](#reading-the-numbers)
 - [Releases and compatibility](#releases-and-compatibility)
 - [Working on the package](#working-on-the-package)
+- [The name](#the-name)
 
 ## What it adds
 
@@ -436,3 +437,10 @@ scripts/check 8.1        # the same on another PHP version
 version grid, the generated-application lanes, the Octane lanes). The payload contract is owned
 by the extension's repository and vendored here under `contract/`; it is not edited in this
 repository.
+
+## The name
+
+Wireprobe is this project's name. Another package may emit the payload this one emits, and is
+welcome to say that it is *compatible with Wireprobe* or *works with Wireprobe*. Please do not
+call it Wireprobe, or present it in a way that suggests it comes from this project. The MIT
+licence covers the code; it does not grant use of the name.
