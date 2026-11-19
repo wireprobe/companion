@@ -76,8 +76,9 @@ Select a row and its details have four parts:
   *identical query ran 2×*.
 - **Component timing**: the phases of the component that ran it (section 8).
 
-Bindings and samples starts open and the other two start closed. Each stays as you left it while
-you move from row to row.
+On a row with a label, Bindings and samples starts open, because the values are what the label
+is about; everything else starts closed. In the Details pane beside the list all three start
+open. Each stays as you left it while you move from row to row.
 
 The count and the distinct count together are the first thing to read:
 
