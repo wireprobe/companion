@@ -84,5 +84,6 @@ committed: the lock is resolved per PHP/Laravel row.
 
 - Tests: Pest on Orchestra Testbench. Static analysis: PHPStan (Larastan), level 8. Style: Pint.
 - Commit per reviewable unit, each green on `scripts/check`.
-- Guides in `docs/guides/` (Queries, Performance) are drafted against the collectors' real output
-  as they land; they stay here until they are published.
+- Guides in `docs/guides/` (Queries, Performance) describe the panel as it ships. Every label in
+  them is read from the rendered panel and every number from a payload of the extension's demo;
+  a change to the collectors or to the panel's Server tab is checked against them.
