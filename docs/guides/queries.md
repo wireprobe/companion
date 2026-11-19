@@ -365,8 +365,9 @@ is an `insert into "sessions"`, which makes the page 33 queries instead of 32.
   payload fits: no run numbers, one variant per row, then no variants, then the **slowest 10, 5,
   3, then 1** query rows per component, and only after that no rows. Each step it took is a
   note, as in *the payload was fitted under its size cap: the slowest five query rows per
-  component*. Counts, times and the cross-component rollup stay exact: the billing page in
-  section 3 kept up to five rows per component and all 20 cross-component entries, in 72 KB.
+  component*. Counts and times stay exact at every step, and the cross-component rollup stays
+  whole until the step that drops the rows: the billing page in section 3 kept up to five rows
+  per component and all 20 cross-component entries, in 72 KB.
 
 ## 11. Worked example: count cargo
 
