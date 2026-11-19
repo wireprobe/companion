@@ -3,8 +3,8 @@
 namespace Wireprobe\Companion\Support;
 
 /**
- * Collectors disabled at boot because a surface they need is missing
- * (ADR-0011 §2). Process-wide on purpose: a missing surface stays missing for
+ * Collectors disabled at boot because a surface they need is missing.
+ * Process-wide on purpose: a missing surface stays missing for
  * the life of the process, so on a long-running worker it is reported on every
  * request. Per-request state never lives here.
  */

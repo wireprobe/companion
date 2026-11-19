@@ -23,7 +23,7 @@ parameters:
         -
             identifier: larastan.noEnvCallsOutsideOfConfig
             path: config/wireprobe.php
-        # Capability checks (ADR-0011 §2, §7): each looks redundant on the row being
+        # Capability checks: each looks redundant on the row being
         # analysed and is not on every row.
         -
             identifier: function.alreadyNarrowedType

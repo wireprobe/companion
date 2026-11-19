@@ -193,7 +193,7 @@ class Outbox extends Component
 /** Each cap, made to fire. */
 class Overflow extends Component
 {
-    /** A hundred distinct shapes: a raw statement per inlined number (decision 14's gap). */
+    /** A hundred distinct shapes: a raw statement per inlined number. */
     public function shapes(): void
     {
         foreach (range(1, 100) as $i) {

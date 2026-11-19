@@ -13,8 +13,8 @@ use Wireprobe\Companion\Support\Current;
 
 /**
  * Channel A: the payload rides the Livewire update response under `__wireprobe`,
- * appended **last** — the extension measures its size from there (M6.1 handoff
- * 3). Livewire's `response` finisher replaces the payload it returns (finding 1).
+ * appended **last** — the extension measures its size from there. Livewire's
+ * `response` finisher replaces the payload it returns.
  */
 final class UpdateChannel
 {

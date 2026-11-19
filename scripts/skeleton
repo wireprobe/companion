@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A generated-skeleton conformance lane (M6.2 §8): a fresh `laravel/laravel`
+# A generated-skeleton conformance lane: a fresh `laravel/laravel`
 # skeleton at the Laravel major under test, on the given PHP, with the Livewire
 # release under test and this package required through a path repository (an
 # export of composer.json, config/ and src/), plus a small fixture overlay. It
@@ -8,7 +8,7 @@
 # every run.
 #
 # Usage: scripts/skeleton <laravel-major> <livewire-version> <php>
-#        scripts/skeleton --all        the twelve lanes (decision B)
+#        scripts/skeleton --all        the twelve lanes
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

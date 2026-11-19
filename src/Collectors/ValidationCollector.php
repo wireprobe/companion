@@ -11,7 +11,7 @@ use Wireprobe\Companion\Payload\Caps;
 /**
  * Validation: keys and the framework's messages from the error bag at
  * dehydrate, and rule names only where this request's ValidationException
- * recorded them (finding 12). The submitted input itself is never read.
+ * recorded them. The submitted input itself is never read.
  */
 final class ValidationCollector
 {
@@ -44,7 +44,7 @@ final class ValidationCollector
     private function dehydrate(mixed $component): void
     {
         $this->guard->run(self::NAME, function (RequestState $state) use ($component) {
-            // getErrorBag() is public on every release since the floor; checked anyway (ADR-0011 §2).
+            // getErrorBag() is public on every release since the floor; checked anyway.
             if (! $component instanceof Component || ! method_exists($component, 'getErrorBag')) { // @phpstan-ignore function.alreadyNarrowedType
                 return;
             }

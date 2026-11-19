@@ -9,7 +9,7 @@ namespace Wireprobe\Companion\Queries;
  * contents), the classifier (every identifier) and the literal-free check
  * (any literal or comment at all).
  *
- * Quoting, as Laravel's grammars write it (M6.2 unit 1, pin 4): backticks on
+ * Quoting, as Laravel's grammars write it: backticks on
  * MySQL and MariaDB, double quotes on Postgres and SQLite, brackets on SQL
  * Server. A `"` opens a STRING on MySQL, MariaDB and SQL Server —
  * conservatively, since ANSI_QUOTES or QUOTED_IDENTIFIER would make it an

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vendor the payload contract from an extension worktree (ADR-0012 decision 1).
+# Vendor the payload contract from an extension worktree.
 # Usage: scripts/vendor-contract <extension-worktree>
 #
 # The extension owns the contract. Its build emits a checksum manifest,

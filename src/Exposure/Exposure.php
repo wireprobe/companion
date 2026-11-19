@@ -11,7 +11,7 @@ use Wireprobe\Companion\Support\Current;
 /**
  * The one place that decides who receives the payload: the environment, the
  * WIREPROBE_ENABLED switch and the application's viewWireprobe gate — nothing
- * else (ADR-0013). The channels ask allows() once per request; the console
+ * else. The channels ask allows() once per request; the console
  * (wireprobe:status, about) reads the same verdict() and never evaluates the
  * gate, so the explanation cannot drift from the behaviour.
  *

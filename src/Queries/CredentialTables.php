@@ -7,9 +7,9 @@ use Illuminate\Notifications\DatabaseNotification;
 use Throwable;
 
 /**
- * The closed set of framework credential tables (decision 16), pinned from the
- * framework source on Laravel 10–13 (M6.2 unit 1, pin 4), in union with the
- * names the framework's own configuration gives them — a misread config value
+ * The closed set of framework credential tables, read from the framework
+ * source on Laravel 10–13, in union with the names the framework's own
+ * configuration gives them — a misread config value
  * can add a table, never remove one — plus the tables the application names in
  * `withheld_tables`, which stay a separate set so a row says who decided.
  *
@@ -117,7 +117,7 @@ class CredentialTables
 
     /**
      * The auth providers' tables and the columns the framework writes secrets
-     * into: the remember token and the password hash (decision 16).
+     * into: the remember token and the password hash.
      *
      * @return list<array{table: string, columns: list<string>}>
      */

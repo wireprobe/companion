@@ -4,7 +4,7 @@
 # sessions, cache and queue. Run from the repository root.
 
 # The five laravel/framework advisories that block every 10.x/11.x release
-# (four at M6.2 unit 1, pin 8; PKSA-yxbx-3c9s-cjt9 added 2026-11-19;
+# (four when the lanes were written; PKSA-yxbx-3c9s-cjt9 added 2026-11-19;
 # PKSA-b41t-wbzk-9q51 is fixed in 10.50.4 and 11.56.1 and no longer listed),
 # and the PHPUnit one Pest 2.34 meets on PHP 8.1.
 SKELETON_L10_L11_ADVISORIES='"PKSA-d5tc-s1qs-h781","PKSA-m5cs-t1y6-qpcs","PKSA-3r5d-mb8f-1qw9","PKSA-mdq4-51ck-6kdq","PKSA-yxbx-3c9s-cjt9"'

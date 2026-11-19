@@ -11,8 +11,8 @@ use Wireprobe\Companion\Support\Current;
 /**
  * Octane's RequestReceived: a request boundary on a long-running worker. The
  * request's state starts empty, and on PHP ≥ 8.2 the process-wide memory peak
- * is reset so the payload's peak is this request's (decision E, the Nightwatch
- * practice). On 8.1 there is no reset, and the payload says so instead.
+ * is reset so the payload's peak is this request's (the Nightwatch practice).
+ * On 8.1 there is no reset, and the payload says so instead.
  */
 final class WorkerBoundary
 {

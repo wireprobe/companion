@@ -7,10 +7,10 @@ use Wireprobe\Companion\Channels\DocumentChannel;
 use Wireprobe\Companion\Support\Current;
 
 /*
- * A request that cannot carry a payload is not collected (M6.4, the user's call): not a
+ * A request that cannot carry a payload is not collected: not a
  * Livewire update and asking for JSON — a DataTables or API call. The payload rides only in
  * an HTML document or a Livewire update, so collecting for one was pure cost (+1–3 ms a call
- * on a field app).
+ * in a real application).
  */
 
 function requestWith(array $headers): Request

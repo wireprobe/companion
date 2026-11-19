@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
  * What the channels share: the shared-cache rule, the script-safe encoding, and
  * the exact fragment each channel added to this response — kept on the request,
  * never in a singleton, so it can be taken back at a later checkpoint by
- * removing exactly those bytes (ADR-0011 §3).
+ * removing exactly those bytes.
  */
 final class Emission
 {

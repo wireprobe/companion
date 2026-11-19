@@ -3,7 +3,7 @@
 namespace Wireprobe\Companion\Queries;
 
 /**
- * Decides whether a statement's values are withheld (M6.2 §5, decision 16).
+ * Decides whether a statement's values are withheld.
  * A statement is a credential row if it references a denylisted table
  * ANYWHERE — FROM, JOIN, INTO, UPDATE, a subquery — as an identifier, with the
  * connection's table prefix applied; a false positive withholds, never leaks.

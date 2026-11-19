@@ -17,7 +17,7 @@ use Wireprobe\Companion\Support\Current;
  * Channel B: a `<script type="application/json" data-wireprobe>` block before the
  * last `</body>` of an HTML document. Prepended to the global middleware from
  * `booted()`, so its post-`$next` code runs after every boot-time middleware
- * and after the session is saved (ADR-0011 §3). It is also channel A's first
+ * and after the session is saved. It is also channel A's first
  * shared-cache checkpoint.
  */
 final class DocumentChannel

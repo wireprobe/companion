@@ -2,9 +2,9 @@
 
 use Opis\JsonSchema\Validator;
 
-// Verifies an Octane lane's sequence (M6.2 §8): the peak reset (decision E), the
-// two-request leak test (ADR-0011 §6), the gate asked per request, one
-// registration per worker, no worker entry script as an origin, conformance.
+// Verifies an Octane lane's sequence: the peak reset, the two-request leak
+// test, the gate asked per request, one registration per worker, no worker
+// entry script as an origin, conformance.
 // Usage: php tests/Skeleton/octane/verify.php <lane-dir> reset|no-reset
 require __DIR__.'/../../../vendor/autoload.php';
 

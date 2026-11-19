@@ -8,7 +8,7 @@ use Wireprobe\Companion\Collection\RequestState;
 
 /**
  * The query ledger, as the contract's rows: exact counters, capped lists that
- * say so. Every cut marks the level it cut and adds a note (M6.2 §6).
+ * say so. Every cut marks the level it cut and adds a note.
  */
 final class QueryEmitter
 {

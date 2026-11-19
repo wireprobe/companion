@@ -9,9 +9,9 @@ use Wireprobe\Companion\Collection\RequestState;
 
 /**
  * Timings and memory: boundary times on the lifecycle triggers Livewire itself
- * consumes (ADR-0011 §4), the first mount boundary from Livewire\before
- * (decision 19). Every listener is variadic, reads only positions stable since
- * 3.4.5, and ignores a component whose lifecycle it did not open.
+ * consumes, the first mount boundary from Livewire\before. Every listener is
+ * variadic, reads only positions stable since 3.4.5, and ignores a component
+ * whose lifecycle it did not open.
  */
 final class LifecycleCollector
 {
@@ -64,7 +64,7 @@ final class LifecycleCollector
             $id = $component->getId();
             $record = $state->components[$id] ??= new ComponentRecord($id, 'mount');
             if ($record->first === null) {
-                // A witnessed loss (ADR-0011 §2a): Livewire\before('mount') did not precede it.
+                // A witnessed loss: Livewire\before('mount') did not precede it.
                 $state->note('mount_boundary_missing', 'mount timing and memory are omitted: the early mount boundary did not fire');
             }
             $record->name = $component->getName();

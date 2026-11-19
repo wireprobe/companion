@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
-/** The state pages' tables and their rows (M6.3 brief, decision D). */
+/** The state pages' tables and their rows. */
 return new class extends Migration
 {
     public function up(): void

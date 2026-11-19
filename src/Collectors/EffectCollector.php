@@ -10,7 +10,7 @@ use Wireprobe\Companion\Support\Current;
 
 /**
  * Effects: a queued job, a mail being sent, a notification being sent —
- * type and name only, never a payload, a body or a recipient (decision 6),
+ * type and name only, never a payload, a body or a recipient,
  * attributed to the component executing when it happened.
  */
 final class EffectCollector

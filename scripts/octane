@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# An Octane worker lane (M6.2 §8): a real Octane worker (one worker, real HTTP)
+# An Octane worker lane: a real Octane worker (one worker, real HTTP)
 # over a generated skeleton. Testbench only simulates a worker; this does not.
 #   frankenphp — PHP 8.3, Laravel 13: the lifecycle every Octane driver shares
-#   swoole     — PHP 8.1, Laravel 10: decision E's omit-with-a-note branch
+#   swoole     — PHP 8.1, Laravel 10: no peak reset before PHP 8.2, said in a note
 #
 # Usage: scripts/octane frankenphp|swoole <livewire-version>
 #        scripts/octane --all     frankenphp × 3.8.11 and 4.4.8, swoole × 4.4.8

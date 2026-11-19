@@ -2,9 +2,9 @@
 # Install this package into one of the extension's demo apps, or take it out.
 # Usage: scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status
 #
-# Nothing tracked in the extension repository changes (its rule 12, M6.2
-# decision A). `install` writes an untracked composer.dev.json/.lock pair next
-# to the demo's own, ignored through the extension's git info/exclude, and runs
+# Nothing tracked in the extension repository changes. `install` writes an
+# untracked composer.dev.json/.lock pair next to the demo's own, ignored
+# through the extension's git info/exclude, and runs
 # `COMPOSER=composer.dev.json composer update wireprobe/companion` in the demo
 # container with docker/demo-overlay.compose.yaml mounting an export of this
 # package at /companion — only what an install consists of (composer.json,

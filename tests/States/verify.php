@@ -2,7 +2,7 @@
 
 use Opis\JsonSchema\Validator;
 
-// Verifies the state captures (M6.3 brief, decision D): every payload conforms to the
+// Verifies the state captures: every payload conforms to the
 // vendored schema, and each one shows the state it exists for. Usage:
 // php tests/States/verify.php <captures-dir>
 require __DIR__.'/../../vendor/autoload.php';

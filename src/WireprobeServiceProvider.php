@@ -55,7 +55,7 @@ class WireprobeServiceProvider extends ServiceProvider
 
         // After every provider has booted: the middleware lands outside every
         // boot-time prepend, the checkpoint after every boot-time listener, and
-        // the Livewire listener exists whatever the provider order (ADR-0011 §3).
+        // the Livewire listener exists whatever the provider order.
         $this->app->booted(fn () => $this->bootChannels());
     }
 

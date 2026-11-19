@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The companion's per-request overhead, off vs local vs gate-refused (M6.2 §6):
+# The companion's per-request overhead, off vs local vs gate-refused:
 # each configuration in its own PHP process, medians of 40 requests, then a table.
 # Usage: scripts/overhead [8.2-8.5]  (memory_reset_peak_usage() needs 8.2+)
 #
@@ -7,7 +7,7 @@
 # emitting (local) or refused by the gate — against the companion off:
 #   an ordinary request (a page, an update of up to ~100 queries): +2 ms, +2 MiB
 #   a pathological one (thousands of queries):                     +25 ms, +8 MiB
-# Measured without opcache, so class code counts toward memory; see the M6.2 brief.
+# Measured without opcache, so class code counts toward memory.
 #
 # The time budget is stated for the reference machine (the one it was tuned on,
 # 2026-10-16) and scaled by how much slower this machine runs the same requests

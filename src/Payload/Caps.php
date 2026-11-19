@@ -3,8 +3,8 @@
 namespace Wireprobe\Companion\Payload;
 
 /**
- * Every cap the package applies, in one place, each set BELOW the extension's
- * (M6.2 §6): the extension's caps in its protocol are the backstop, never the
+ * Every cap the package applies, in one place, each set BELOW the extension's:
+ * the extension's caps in its protocol are the backstop, never the
  * working limit, so a payload the package emits is never cut by the reader. A
  * cap that fires marks `truncated` at the level it cut and adds a note.
  *

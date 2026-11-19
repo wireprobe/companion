@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Real payloads for the states no demo or field capture shows (M6.3 brief, decision D):
+# Real payloads for the states no demo or field capture shows:
 # capped variants and cross-component lists, top-level truncation, a table withheld by
 # application rule, credential columns, a non-local environment, a disabled collector,
 # clipped values, validation past its cap, and server effects. A throw-away

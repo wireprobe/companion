@@ -5,7 +5,7 @@ namespace Wireprobe\Companion\Collection;
 /**
  * One component's lifecycle in this request, as boundary times (hrtime, ms)
  * and memory readings. Phases are derived from boundaries at emission, so they
- * tile: each starts where the previous one ended (decision 13).
+ * tile: each starts where the previous one ended.
  */
 final class ComponentRecord
 {

@@ -6,8 +6,8 @@ use Closure;
 use stdClass;
 
 /**
- * Scrubs a recording of the frames the extension's panel received (M6.4 brief, decision D
- * as amended): `{meta, frames}`, where `frames` are protocol frames — `agent:announce`,
+ * Scrubs a recording of the frames the extension's panel received:
+ * `{meta, frames}`, where `frames` are protocol frames — `agent:announce`,
  * `sync:full`, `evt` — exactly as a panel Port delivered them.
  *
  * Every event is rebuilt from an explicit list of its fields: a field is kept (protocol

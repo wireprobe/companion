@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Per-request overhead (M6.2 §6): wall-clock and memory with the companion
+ * Per-request overhead: wall-clock and memory with the companion
  * off, collecting and emitting (local), and collecting but refused by the gate
  * outside local. Not in the default run: `scripts/overhead [8.x]`.
  */

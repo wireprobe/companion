@@ -2,7 +2,7 @@
 
 /*
  * The payload contract is vendored from the extension repository, never
- * edited here (ADR-0012 decision 1). contract/CHECKSUMS is the extension's
+ * edited here. contract/CHECKSUMS is the extension's
  * own manifest, copied unchanged by scripts/vendor-contract; the extension's
  * build verifies the same manifest on its side.
  */

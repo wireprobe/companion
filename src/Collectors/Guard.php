@@ -8,8 +8,8 @@ use Wireprobe\Companion\Collection\RequestState;
 use Wireprobe\Companion\Support\Current;
 
 /**
- * ADR-0011 §6 boundary 2 and 3: a collector body that throws disables that
- * collector for the rest of the request, with a note, and never propagates.
+ * A collector body that throws disables that collector for the rest of the
+ * request, with a note, and never propagates.
  */
 final class Guard
 {

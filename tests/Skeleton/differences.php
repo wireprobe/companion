@@ -1,7 +1,7 @@
 <?php
 
-// Reads, from generated skeletons, the differences a package has to absorb
-// (M6.2 §8): middleware registration, provider discovery, config publishing,
+// Reads, from generated skeletons, the differences a package has to absorb:
+// middleware registration, provider discovery, config publishing,
 // the tables each major ships, and QueryExecuted's shape.
 // Usage: php tests/Skeleton/differences.php build/skeletons/*/
 foreach (array_slice($argv, 1) as $dir) {

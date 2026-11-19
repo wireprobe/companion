@@ -5,7 +5,7 @@ namespace Wireprobe\Companion\Tests\Tools;
 use RuntimeException;
 
 /**
- * Scrubs captured payloads before they leave this machine (M6.3 brief, decision E).
+ * Scrubs captured payloads before they leave this machine.
  *
  * Values and identifiers are replaced by synthetic strings of the same length and
  * the same character classes (a letter stays a letter, a digit a digit, punctuation

@@ -45,12 +45,12 @@ Livewire 3 and 4 on what Livewire itself supports: `illuminate/support` ^10–^1
 Livewire 3.x floor is derived from the tagged sources, not guessed. A companion nobody updates is
 the normal case: every callable surface the package uses is presence-checked at boot, an event
 that stops firing is noted only where another event in the same request witnesses it, and every
-loss degrades to a missing block, never a failed request (ADR-0011).
+loss degrades to a missing block, never a failed request.
 
 ## Commands
 
-The host has **no PHP**. Everything PHP runs in Docker, one image per PHP version (8.1–8.5),
-built on first use.
+No PHP is needed on the host. Everything PHP runs in Docker, one image per PHP version
+(8.1–8.5), built on first use.
 
 ```bash
 scripts/check [8.x]          # composer update, Pint, PHPStan, Pest — what every commit must pass; CI runs it unchanged
@@ -69,7 +69,7 @@ scripts/state-captures <livewire> <out-dir>  # real payloads for the states no c
 scripts/scrub-captures <in-dir> <out-dir>   # field captures (payloads and panel frame recordings) → synthetic values and identifiers, one mapping, refuses on a leak
 ```
 
-The overlay never changes a tracked file of the extension repository (its rule 12): the
+The overlay never changes a tracked file of the extension repository: the
 `composer.dev.json`/`.lock` pair is ignored through the extension's git `info/exclude`, the package
 reaches the demo container through `docker/demo-overlay.compose.yaml` as an export of
 `composer.json`, `config/` and `src/` only, and is copied, so the demo also runs under the

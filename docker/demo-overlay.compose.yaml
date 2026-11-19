@@ -1,6 +1,6 @@
 # Maintainers only, used by scripts/demo-overlay: exposes an export of this
 # package (build/demo-export/), read-only, to the extension's demo containers. Nothing in the extension
-# repository refers to this file (its rule 12).
+# repository refers to this file.
 services:
   demo-v3:
     volumes:

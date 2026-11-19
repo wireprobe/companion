@@ -5,8 +5,8 @@ namespace Wireprobe\Companion\Support;
 use Illuminate\Contracts\Foundation\Application;
 
 /**
- * The one place that asks which callable surfaces this install has
- * (ADR-0011 §2, §7). Everything else asks here, never a version number.
+ * The one place that asks which callable surfaces this install has.
+ * Everything else asks here, never a version number.
  * Not final: tests substitute a narrower install.
  */
 class Capabilities
@@ -18,7 +18,7 @@ class Capabilities
         return $this->livewire() !== null && method_exists($this->livewire(), 'listen');
     }
 
-    /** The early mount boundary (decision 19). */
+    /** The early mount boundary. */
     public function livewireBefore(): bool
     {
         return function_exists('Livewire\before');

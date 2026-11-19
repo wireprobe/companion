@@ -60,7 +60,7 @@ final class QueryCollector
             $row = $ledger->rows[$key] ?? null;
             if ($row === null && count($ledger->rows) >= $this->shapeCap) {
                 // Past the cap a new shape still counts at request level — count, time,
-                // duplicates — but holds no row of its own (M6.2 §6).
+                // duplicates — but holds no row of its own.
                 $state->note('shapes_capped', "query shapes past {$this->shapeCap} in this request are counted, not listed");
 
                 return;
@@ -119,7 +119,7 @@ final class QueryCollector
             return [$current->getId(), $current];
         }
 
-        // Restoration runs before the component is on the stack (finding 6).
+        // Restoration runs before the component is on the stack.
         return [$state->restoring, null];
     }
 

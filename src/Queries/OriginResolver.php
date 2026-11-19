@@ -12,8 +12,7 @@ use Wireprobe\Companion\Support\Capabilities;
 /**
  * Where a query shape was first issued from: the nearest frame that is the
  * application's own code, relative to the project root — never absolute, never
- * outside the project, never a compiled-view path; absent, never guessed
- * (M6.2 unit 1, pin 3).
+ * outside the project, never a compiled-view path; absent, never guessed.
  *
  * A compiled Blade frame maps to the `.blade.php` its PATH marker names, with
  * no line (the compiled line is not the template's). A Livewire 4 single- or

@@ -1,11 +1,10 @@
 # A thin wrapper: every job calls the same script a developer runs locally,
 # unchanged, in the same Docker images. Nothing here does anything the scripts
-# do not already do (M6.2 decision C).
+# do not already do.
 #
-# Tiered (decided 2026-10-16): `check` on every push to main and every pull
-# request; the matrix — grid, skeleton and Octane lanes, overhead — weekly, on a
-# version tag, or by hand (`gh workflow run CI`). The runbook is in the internal
-# repo: runbooks/companion-remote-and-ci.md.
+# Tiered: `check` on every push to main and every pull request; the matrix —
+# grid, skeleton and Octane lanes, overhead — weekly, on a version tag, or by
+# hand (`gh workflow run CI`).
 name: CI
 
 on:

@@ -3,7 +3,7 @@
 use Wireprobe\Companion\Payload\Caps;
 
 /*
- * Every package cap sits BELOW the extension's (M6.2 §6): the extension's are
+ * Every package cap sits BELOW the extension's: the extension's are
  * the backstop. They are read from the vendored schema, so a contract change
  * that lowers one fails here until the package follows.
  */

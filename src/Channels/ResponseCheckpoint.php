@@ -7,7 +7,7 @@ use Throwable;
 
 /**
  * The second shared-cache checkpoint: `RequestHandled` runs after the whole
- * pipeline, where a listener can still change the response (ADR-0011 §3).
+ * pipeline, where a listener can still change the response.
  * Registered from `booted()`, after every provider's boot-time listeners.
  */
 final class ResponseCheckpoint
