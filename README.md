@@ -8,7 +8,7 @@
 # Wireprobe companion
 
 The server-side half of [Wireprobe](https://github.com/wireprobe/wireprobe), the browser DevTools
-extension for Laravel Livewire. The extension works on its own: it reads what a Livewire page
+extension for Laravel Livewire. The extension works on its own: it reads what a Livewire app
 already has in the browser. This package is optional. Installed in a Laravel application, it
 measures each Livewire request on the server and hands the result to the extension, which shows
 it in the panel's **Server** tab and beside each request.
@@ -66,7 +66,7 @@ composer require --dev wireprobe/companion
 ```
 
 That is the whole installation on a development machine: the service provider is discovered,
-and in the `local` environment the package is on. Load a Livewire page with DevTools open and
+and in the `local` environment the package is on. Load your Livewire app with DevTools open and
 the Wireprobe panel's Server tab fills in.
 
 **Why `--dev`.** It is a development tool. A production install made with
