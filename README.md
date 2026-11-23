@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wireprobe-lockup-dark.svg">
+    <img src="docs/images/wireprobe-lockup.svg" alt="Wireprobe" height="44">
+  </picture>
+</p>
+
 # Wireprobe companion
 
 The server-side half of [Wireprobe](https://github.com/wireprobe/wireprobe), the browser DevTools
