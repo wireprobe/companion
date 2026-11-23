@@ -62,7 +62,7 @@ scripts/run 8.3 env APP_ENV=local vendor/bin/testbench wireprobe:status   # a co
 scripts/demo-overlay <extension-worktree> v3|v4 install|remove|status     # this package in the extension's demos
 scripts/demo-compare <extension-worktree> v3|v4 [out.jsonl]   # the demos' real emission vs the vendored golden fixtures, field for field
 scripts/overhead [8.2-8.5]   # per-request cost, off vs local vs gate-refused; exits 1 over budget
-scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floor/ceiling × Livewire 3.8.11/4.4.8 (+ the 3.4.5 floor)
+scripts/grid [row …|--list]  # the Testbench grid: Laravel 10–13 × PHP floor/ceiling × Livewire 3.8.12/4.4.9 (+ the 3.4.5 floor)
 scripts/skeleton <laravel> <livewire> <php> | --all   # a generated laravel/laravel skeleton, real HTTP, payloads verified
 scripts/octane frankenphp|swoole <livewire> | --all   # a real Octane worker: peak reset, leak test, one registration per worker
 scripts/state-captures <livewire> <out-dir>  # real payloads for the states no capture shows (caps, withheld, staging, faults), on a skeleton

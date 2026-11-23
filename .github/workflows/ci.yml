@@ -43,24 +43,24 @@ jobs:
       fail-fast: false
       matrix:
         row:
-          - l10-php8.1-lw3.8.11
-          - l10-php8.1-lw4.4.8
+          - l10-php8.1-lw3.8.12
+          - l10-php8.1-lw4.4.9
           - l10-php8.1-lw3.4.5
-          - l10-php8.3-lw3.8.11
-          - l10-php8.3-lw4.4.8
-          - l11-php8.2-lw3.8.11
-          - l11-php8.2-lw4.4.8
+          - l10-php8.3-lw3.8.12
+          - l10-php8.3-lw4.4.9
+          - l11-php8.2-lw3.8.12
+          - l11-php8.2-lw4.4.9
           - l11-php8.2-lw3.4.5
-          - l11-php8.4-lw3.8.11
-          - l11-php8.4-lw4.4.8
-          - l12-php8.2-lw3.8.11
-          - l12-php8.2-lw4.4.8
-          - l12-php8.5-lw3.8.11
-          - l12-php8.5-lw4.4.8
-          - l13-php8.3-lw3.8.11
-          - l13-php8.3-lw4.4.8
-          - l13-php8.5-lw3.8.11
-          - l13-php8.5-lw4.4.8
+          - l11-php8.4-lw3.8.12
+          - l11-php8.4-lw4.4.9
+          - l12-php8.2-lw3.8.12
+          - l12-php8.2-lw4.4.9
+          - l12-php8.5-lw3.8.12
+          - l12-php8.5-lw4.4.9
+          - l13-php8.3-lw3.8.12
+          - l13-php8.3-lw4.4.9
+          - l13-php8.5-lw3.8.12
+          - l13-php8.5-lw4.4.9
     steps:
       - uses: actions/checkout@v4
       - run: scripts/grid ${{ matrix.row }} | tee result.txt && grep -q '^PASS' result.txt
@@ -73,18 +73,18 @@ jobs:
       fail-fast: false
       matrix:
         lane:
-          - '10 3.8.11 8.1'
-          - '10 4.4.8 8.1'
-          - '10 3.8.11 8.3'
-          - '10 4.4.8 8.3'
-          - '11 3.8.11 8.2'
-          - '11 4.4.8 8.2'
-          - '12 3.8.11 8.2'
-          - '12 4.4.8 8.2'
-          - '13 3.8.11 8.3'
-          - '13 4.4.8 8.3'
-          - '13 3.8.11 8.5'
-          - '13 4.4.8 8.5'
+          - '10 3.8.12 8.1'
+          - '10 4.4.9 8.1'
+          - '10 3.8.12 8.3'
+          - '10 4.4.9 8.3'
+          - '11 3.8.12 8.2'
+          - '11 4.4.9 8.2'
+          - '12 3.8.12 8.2'
+          - '12 4.4.9 8.2'
+          - '13 3.8.12 8.3'
+          - '13 4.4.9 8.3'
+          - '13 3.8.12 8.5'
+          - '13 4.4.9 8.5'
     steps:
       - uses: actions/checkout@v4
       # The verifier runs with the package's own vendor/ on PHP 8.3.
@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: ['frankenphp 3.8.11', 'frankenphp 4.4.8', 'swoole 4.4.8']
+        lane: ['frankenphp 3.8.12', 'frankenphp 4.4.9', 'swoole 4.4.9']
     steps:
       - uses: actions/checkout@v4
       - run: scripts/composer 8.3 install --no-interaction --no-progress

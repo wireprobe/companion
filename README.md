@@ -405,7 +405,7 @@ Each release is tested against the versions in its row before it is tagged.
 
 | Release | Contract | PHP | Laravel | Livewire |
 |---|---|---|---|---|
-| 1.0 | v1 | 8.1 – 8.5 | 10, 11, 12, 13 | 3.4.5, 3.8.11, 4.4.8 |
+| 1.0 | v1 | 8.1 – 8.5 | 10, 11, 12, 13 | 3.4.5, 3.8.12, 4.4.9 |
 
 How to read a row:
 
