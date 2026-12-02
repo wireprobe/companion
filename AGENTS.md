@@ -7,12 +7,11 @@ the Livewire update response and in a `data-wireprobe` block on full page loads.
 
 ## Hard constraints
 
-1. **This repository is public-bound, and not public yet.** The package is open source under the
-   MIT licence. Every tracked file must be publishable — no secrets, customer data or business
-   detail, not even transiently — and the repository becomes public only through its publication
-   procedure, never by adding a public remote or changing its visibility ad hoc. It never shares
-   git history with the extension repository, and no package code goes into the extension
-   repository.
+1. **This repository is public.** The package is open source under the MIT licence. A commit is
+   public the moment it is pushed, and it stays in the history after a later commit removes what
+   it added: every tracked file and every commit message must be publishable — no secrets,
+   customer data or business detail, not even transiently. It never shares git history with the
+   extension repository, and no package code goes into the extension repository.
 2. **The payload contract is not defined here.** The extension repository owns it
    (`src/protocol/companion.ts` there). `contract/` holds the generated JSON Schema and the
    golden fixtures, vendored by `scripts/vendor-contract <extension-worktree>` together with the
