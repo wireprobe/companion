@@ -1,0 +1,55 @@
+name: Bug report
+description: The package sends something wrong, sends nothing, or gets in the way of a request.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the panel's Server tab is empty, the README's [Troubleshooting](https://github.com/wireprobe/companion#troubleshooting) section lists the common causes; `php artisan wireprobe:status` names most of them.
+
+        Please do not paste a payload from a real application: it holds SQL, bound values and file paths. A security problem is reported privately, not here: see [SECURITY.md](https://github.com/wireprobe/companion/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest way to see it. A public repository or a small component that shows it helps most.
+    validations:
+      required: false
+  - type: input
+    id: laravel
+    attributes:
+      label: Laravel version
+      placeholder: "13.x.y"
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      description: And the runtime, if it is not PHP-FPM or the built-in server (Octane on FrankenPHP or Swoole, for example).
+      placeholder: "8.x.y"
+    validations:
+      required: true
+  - type: input
+    id: livewire
+    attributes:
+      label: Livewire version
+      description: As `composer show livewire/livewire` prints it.
+      placeholder: "4.x.y"
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of php artisan wireprobe:status
+      description: Run it on the machine that serves the application and paste all of it. It names the package's version, the environment and whether a gate is defined. It prints no data from your application.
+      render: text
+    validations:
+      required: true

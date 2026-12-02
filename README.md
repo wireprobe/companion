@@ -444,6 +444,9 @@ version grid, the generated-application lanes, the Octane lanes). The payload co
 by the extension's repository and vendored here under `contract/`; it is not edited in this
 repository.
 
+Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how to send
+one. A security problem is reported as [SECURITY.md](SECURITY.md) describes.
+
 ## Disclaimer
 
 Wireprobe is an independent project and an original work. It is not affiliated with Laravel or

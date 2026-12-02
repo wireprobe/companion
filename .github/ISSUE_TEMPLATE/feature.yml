@@ -1,0 +1,34 @@
+name: Feature request
+description: Something the package should measure or report.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The package stores nothing and sends nothing anywhere but the response to the request it measured, and who receives that is decided by the application's gate. A request that would change either is unlikely to be taken up, but say what you are trying to see and there may be another way.
+
+        What the panel shows is the extension's side: [wireprobe/wireprobe](https://github.com/wireprobe/wireprobe/issues).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to find out?
+      description: The question about your application's server side that the Server tab does not answer today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: What the package could measure or report.
+    validations:
+      required: false
+  - type: dropdown
+    id: livewire
+    attributes:
+      label: Livewire version
+      options:
+        - Livewire 3
+        - Livewire 4
+        - Both
+    validations:
+      required: true
