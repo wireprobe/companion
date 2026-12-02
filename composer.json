@@ -3,6 +3,26 @@
     "description": "Server-side companion for the Wireprobe browser extension: per-component timings, queries, validation and effects for Livewire requests.",
     "type": "library",
     "license": "MIT",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "wireprobe",
+        "devtools",
+        "debugging",
+        "profiling",
+        "dev"
+    ],
+    "homepage": "https://wireprobe.dev",
+    "support": {
+        "issues": "https://github.com/wireprobe/companion/issues",
+        "source": "https://github.com/wireprobe/companion"
+    },
+    "authors": [
+        {
+            "name": "Giannis Feidaros",
+            "email": "hello@wireprobe.dev"
+        }
+    ],
     "require": {
         "php": "^8.1",
         "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
