@@ -137,7 +137,7 @@ class PayloadBuilder
         }
 
         if ($request?->attributes->get(self::WORKER) === 'no-reset') {
-            // Decision E: under a worker without memory_reset_peak_usage() the
+            // Under a worker without memory_reset_peak_usage() the
             // peak is the worker's lifetime high-water mark, not this request's.
             $state->note('peak_unavailable', 'the request memory peak is omitted: a long-running worker on PHP 8.1 cannot reset it per request');
         } else {

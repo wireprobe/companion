@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Decision B: both PHP ends for Laravel 10 and 13, the floor for 11 and 12, each × both majors.
+# Both PHP ends for Laravel 10 and 13, the floor for 11 and 12, each × both majors.
 LANES=(
   "10 3.8.12 8.1" "10 4.4.9 8.1" "10 3.8.12 8.3" "10 4.4.9 8.3"
   "11 3.8.12 8.2" "11 4.4.9 8.2"
