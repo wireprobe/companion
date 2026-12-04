@@ -11,9 +11,8 @@ payload contract, go there.
 
 Open an issue with the bug form. It asks for your Laravel, PHP and Livewire versions and for the
 output of `php artisan wireprobe:status`, which names the package's version and says whether it
-sends anything on that machine, and why. The README's
-[Troubleshooting](README.md#troubleshooting) section covers the common causes of an empty Server
-tab.
+sends anything on that machine, and why. [Troubleshooting](docs/troubleshooting.md) covers the
+common causes of an empty Server tab.
 
 Please do not paste a payload from a real application: it holds SQL, bound values and file paths.
 
@@ -74,7 +73,7 @@ merged:
 - Keep a commit to one logical step, with a short message that says what changed.
 - `scripts/check` passes on every commit.
 - A change to what the payload carries, or to what `wireprobe:status` prints, comes with a test
-  and with the matching change in the README.
+  and with the matching change in the README or under `docs/`.
 - For anything larger than a fix, open an issue before the pull request, so the approach can be
   agreed before the work is done.
 

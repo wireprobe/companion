@@ -34,9 +34,9 @@ The package adds data about a request to the response of that request. The appli
 ## What does not
 
 What the gate admits is sent on purpose. A developer the gate admits sees statements, bound
-values, file paths and class names from the application: that is the package working, and the
-README's [What is sent, and what is not](README.md#what-is-sent-and-what-is-not) says so. A gate
-that admits more people than its author meant is a matter for that application.
+values, file paths and class names from the application: that is the package working, and
+[What is sent, and what is not](docs/what-is-sent.md) says so. A gate that admits more people
+than its author meant is a matter for that application.
 
 A vulnerability in the browser extension is reported in
 [its own repository](https://github.com/wireprobe/wireprobe/security/advisories/new).

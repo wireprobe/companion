@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        If the panel's Server tab is empty, the README's [Troubleshooting](https://github.com/wireprobe/companion#troubleshooting) section lists the common causes; `php artisan wireprobe:status` names most of them.
+        If the panel's Server tab is empty, [Troubleshooting](https://github.com/wireprobe/companion/blob/main/docs/troubleshooting.md) lists the common causes; `php artisan wireprobe:status` names most of them.
 
         Please do not paste a payload from a real application: it holds SQL, bound values and file paths. A security problem is reported privately, not here: see [SECURITY.md](https://github.com/wireprobe/companion/blob/main/SECURITY.md).
   - type: textarea
