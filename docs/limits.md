@@ -37,8 +37,10 @@ stay exact whatever was cut.
 |---|---|
 | Components per request | 80 |
 | Query rows per component, and for the request | 80 |
+| Statements listed across components | 20 |
 | Distinct value sets listed per query row | 20 |
 | Values listed per set | 40 |
+| Run numbers listed per query row | 40 |
 | Characters of one string value | 384 |
 | Characters of a statement | 3,072 |
 | Validation errors per component | 40 |
