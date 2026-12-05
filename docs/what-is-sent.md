@@ -90,8 +90,8 @@ and a payload that was cut to fit.
 - **Requests that ask for JSON and are not Livewire updates**, such as a DataTables or API call.
   A payload has nowhere to ride on such a response, so nothing is collected for it.
   `wireprobe:status` says so each time it runs.
-- **Work done after the payload is written.** The payload holds what was measured up to the
-  moment it was written. What the request does after that is in none of the figures:
+- **Work at the very end of the request.** The companion stops measuring when it hands its
+  results to the response. What the request does after that is in none of the figures:
   - On a page load: terminating middleware and work dispatched after the response.
   - On a Livewire update: the same, and the middleware that runs after Livewire has built its
     response, which includes the session save.

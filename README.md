@@ -138,9 +138,9 @@ but your own machine. In short:
 
 ## Limits
 
-Measured on real applications, the package adds 0.3 to 1.8 ms to an ordinary page or update and
-2.8 to 3.9 ms to a query-heavy page. A payload over 96 KiB is cut to fit, and every list has a
-cap. The figures are in [Limits](docs/limits.md).
+Measured on real applications, the package adds 0 to 3 % to the server time of an ordinary page
+or update, and 5 to 6 % to that of a query-heavy page. A payload over 96 KiB is cut to fit, and
+every list has a cap. The figures are in [Limits](docs/limits.md).
 
 ## Troubleshooting
 
