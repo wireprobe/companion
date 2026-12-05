@@ -297,26 +297,23 @@ the SQL itself contains a literal value, the statement is withheld too (*stateme
   results to the response. What runs after that is not listed: terminating middleware,
   `defer()` and queued work. On a Livewire update it stops earlier, before the session is
   saved, so that query is missing too. A page load shows it as the withheld `sessions` row.
-- **Values past the variants cap.** Counts stay exact (section 1); the list of values does not.
-- **Bindings past 40 in one statement.** A `whereIn` with 117 ids keeps the first 40; the
-  variant shows *[bindings cut by the companion]* and the payload notes *some values were
-  shortened to fit the payload*. A string binding is cut at 384 characters the same way.
 - **Requests that ask for JSON** and are not Livewire updates, such as DataTables or API calls.
   No payload can ride on their response, so the companion does not collect for them; their
   queries appear nowhere.
-- **Lists past their caps.** The companion sends at most 80 rows per component, 80 components
-  and 20 cross-component entries, keeping the largest. A cut group says *80 rows listed* with a
-  ⚠ *truncated* mark; the Performance tab says *80 components listed*; the cross-component
-  section says *List capped at 20 — entries past 20 are cut, the largest kept.* Each quotes the
-  companion's note.
-- **Detail past the payload's size cap (96 KiB).** The companion sheds detail in steps until the
-  payload fits: no run numbers, one variant per row, then no variants, then the **slowest 10, 5,
-  3, then 1** query rows per component, and only after that no rows. Each step it took is a
-  note, as in *the payload was fitted under its size cap: the slowest five query rows per
-  component*. Counts and times stay exact at every step, and the cross-component rollup stays
-  whole until the step that drops the rows: on a real application, a billing page of 27
-  components and 589 queries kept up to five rows per component and all 20 cross-component
-  entries, in 72 KB.
+- **Payload limits.** The companion sends at most:
+  - 80 components, 80 query rows per component and 20 entries under Across components, keeping
+    the largest;
+  - 20 variants per row, keeping the most executed;
+  - 40 values per variant, and 384 characters of a string value;
+  - 40 run numbers per row, under **Ran at**;
+  - 3,072 characters of a statement;
+  - 96 KiB per payload. A larger one loses detail in steps until it fits: run numbers, then
+    variants, then all query rows but the slowest 10, 5, 3 and 1 per component, then the rows
+    that are left.
+
+  What is past a limit is not in the payload. The panel marks each cut where it happened, as in
+  *80 rows listed* with a ⚠ *truncated* mark. Counts and times stay exact. The whole list is in
+  [Limits](../limits.md).
 
 ## 11. Worked example: count cargo
 
@@ -332,10 +329,10 @@ public function countCargo(): void
 }
 ```
 
-**Find.** Click **count cargo** on `/harbor`. A new **update** row for `ship-log` appears at the
+Click **count cargo** on `/harbor`. A new **update** row for `ship-log` appears at the
 top of the Server list with ⚠ before *8 q*, and the detail's **Queries** figure reads 8.
 
-**Read.** Under By component, `ship-log` has two rows:
+Under By component, `ship-log` has two rows:
 
 | Statement | Runs | Distinct | First seen |
 |---|---|---|---|
@@ -344,17 +341,18 @@ top of the Server list with ⚠ before *8 q*, and the detail's **Queries** figur
 
 ![ship-log's two rows after count cargo: the voyages row with an N+1 suspected label](../images/guides/queries-cargo-before.webp)
 
-The voyages row: *N+1 suspected — same query, 6 different values (threshold 5)*. Phase
-**actions**: the called method, not the template. Origin line 38: the `$ship->voyages` inside
-the loop. Under **Order**, **#1** ships, then **#2** voyages: one query, then one per ship.
+The voyages row has the label *N+1 suspected — same query, 6 different values (threshold 5)*.
+Its phase is **actions**, so the query ran in the method the button called, not in the template.
+Its origin is line 38, the `$ship->voyages` inside the loop. Sorted by **Order**, the ships row
+is **#1** and the voyages row **#2**: one query for the ships, then one for each ship.
 
-**Fix.** Eager-load the relation where the ships are fetched:
+Eager-load the relation where the ships are fetched:
 
 ```php
 foreach (Ship::with('voyages')->get() as $ship) {
 ```
 
-**Confirm.** Click **count cargo** again:
+Click **count cargo** again:
 
 | Statement | Runs | Distinct | First seen |
 |---|---|---|---|

@@ -225,11 +225,11 @@ public function render()
 @endforeach
 ```
 
-**Find.** In the Performance tab, `voyage-board` is the second-largest total on the page, and
+In the Performance tab, `voyage-board` is the second-largest total on the page, and
 its details show where: Render **85%**, and most of it View, 1.21 ms of a 1.58 ms Render
 (medians). The time is in the template.
 
-**Read.** The details' **Queries** section lists the component's rows: *2 rows · 13 runs ·
+The details' **Queries** section lists the component's rows: *2 rows · 13 runs ·
 0.25 ms, inside its phases*. The first is `select * from "ships" where "ships"."id" = ? limit 1`,
 *12× · 0.21 ms*. Click it and the Queries tab selects the row: *N+1 suspected — same query, 6
 different values (threshold 5)*, first seen **render**, origin
@@ -241,13 +241,13 @@ The query time understates the cost. Twelve executions take 0.21 ms of SQL, but 
 1.2 ms: each lazy load also builds a model and resolves the relation, and none of that is query
 time.
 
-**Fix.** Load the ships with the voyages, in `render()`:
+Load the ships with the voyages, in `render()`:
 
 ```php
 $voyages = Voyage::query()->with('ship')
 ```
 
-**Confirm.** Reload the page. Medians of five page loads each:
+Reload the page. Medians of five page loads each:
 
 | voyage-board | Before | After |
 |---|---|---|
