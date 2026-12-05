@@ -1,13 +1,33 @@
 # Reading the Performance view
 
-Task-shaped, like the [Queries guide](queries.md): **find the slow phase, read it as a pointer
-to code, fix, confirm in the next request.** A number read wrongly is worse than no number, so
-this guide spends as much time on what each figure does not mean.
+This guide helps you read and understand the Performance view in the Wireprobe panel's Server
+tab. A number read wrongly is worse than no number, so it spends as much time on what each
+figure does not mean.
 
 Every label and definition below is what the panel shows and what the collector measures. The
-numbers come from the demo application in the extension's repository (`demo/livewire-v3`, its
-`/harbor` page: Livewire 3.8.12, Laravel 13, PHP 8.3, SQLite). A figure quoted alone is one
+numbers come from the demo application in the extension's repository (`demo/livewire-v4`, its
+`/harbor` page: Livewire 4.4.9, Laravel 13, PHP 8.3, SQLite). A figure quoted alone is one
 payload; a median is of five runs. Yours will differ.
+
+## Running the demo
+
+To follow along, run the demo with the companion installed in it. You need Docker, Node.js, pnpm
+and Python 3.
+
+```bash
+git clone https://github.com/wireprobe/wireprobe
+git clone https://github.com/wireprobe/companion
+cd wireprobe
+scripts/bootstrap.sh                             # once: images, dependencies, database
+scripts/demo up v4                               # the demo, on http://localhost:8081
+../companion/scripts/demo-overlay . v4 install   # the companion, into the demo
+```
+
+Open `http://localhost:8081/harbor` in a browser that has the Wireprobe extension, open DevTools
+and choose the **Wireprobe** panel. `scripts/demo down v4` stops the demo.
+
+The demo also comes with Livewire 3: give `v3` in place of `v4`, as in `scripts/demo up v3`, and
+open `http://localhost:8080/harbor`. The numbers in the guides are from the Livewire 4 demo.
 
 ## Where the view is
 
@@ -31,7 +51,7 @@ the companion measured it*, with its net memory change, its phases and its serve
 queries, labels, net memory) with a link to Server:
 
 ```
-2.13 ms · Actions 1.60 · 8 queries 0.49 ms · 1 N+1 suspected · +141.4 KB
+2.12 ms · Actions 1.57 · 9 queries 0.48 ms · 1 N+1 suspected · +224.4 KB
 ```
 
 ## 1. The phases
@@ -57,11 +77,11 @@ The details list them with their share of the total. The demo's `voyage-board` o
 (one payload):
 
 ```
-Mount                               0.07    3%
-Render  · 13 queries 0.25 ms        1.79   85%
-  View  inside Render               1.42
-Dehydrate                           0.25   12%
-Total                               2.11   ms
+Mount                               0.09    3%
+Render  · 13 queries 0.37 ms        2.32   84%
+  View  inside Render               1.94
+Dehydrate                           0.35   13%
+Total                               2.76   ms
 ```
 
 ![voyage-board's details on the page load: Mount, Render with View inside it, Dehydrate, the total, and its queries](../images/guides/performance-phases.webp)
@@ -82,8 +102,8 @@ is the hatched part of Render, and in the phases list it is indented under Rende
 Render*.
 
 **Render minus View** is the time spent in the component's own `render()` method before the
-view: building queries, preparing data. For `voyage-board` above: Render 1.79, View 1.42, so
-0.37 ms in `render()` and 1.42 ms in the template.
+view: building queries, preparing data. For `voyage-board` above: Render 2.32, View 1.94, so
+0.38 ms in `render()` and 1.94 ms in the template.
 
 ## 3. A slow phase points at code
 
@@ -93,8 +113,8 @@ view: building queries, preparing data. For `voyage-board` above: Render 1.79, V
   PHP 8.4 or newer the model is restored lazily, so its query moves to the phase that first uses
   the property: Hydrate gets shorter, and that phase pays instead.
 - **Updates** → your `updating*` / `updated*` hooks.
-- **Actions** → the method itself. The demo's `survey` action: Actions **20.29 ms** of a
-  20.79 ms total, one slow query.
+- **Actions** → the method itself. The demo's `survey` action: Actions **18.91 ms** of a
+  19.45 ms total, one slow query.
 - **Render minus View** → queries and work in `render()`.
 - **View** → the template: lazy-loaded relations, heavy Blade, many child components.
 - **Dehydrate** → large public state, serialized into the snapshot every time. It is also what
@@ -104,7 +124,7 @@ The Queries view says which: every query row names the phase it first ran in, in
 words (*mount*, *hydrate*, *updates*, *actions*, *render*, *dehydrate*), and the file and line.
 
 **How much of a phase was queries.** Each phase line says how many queries ran in it and how
-long they took, beside the phase's own time: *Render · 13 queries 0.25 ms* beside 1.79 for
+long they took, beside the phase's own time: *Render · 13 queries 0.37 ms* beside 2.32 for
 `voyage-board` above. The footnote under the phases names the rule: *Query time sits under the
 phase each query first ran in, all its runs counted there.* The payload records the phase of a
 query's first run, so a query that ran again in a later phase counts in full under its first. On
@@ -120,8 +140,8 @@ the next tool is a profiler (xhprof, SPX), which names the function.
 
 - **A parent's total includes its children's.** A child mounted from the parent's template runs
   inside the parent's Render, and inside its View. The demo's `crew-roster` renders six
-  `crew-badge` children: its row says *6 children* and *incl. children* **3.76**, and its View
-  is 3.35 ms of a 3.55 ms Render; each badge has its own total, 0.45 to 0.62 ms. A parent's
+  `crew-badge` children: its row says *6 children* and *incl. children* **3.82**, and its View
+  is 3.36 ms of a 3.58 ms Render; each badge has its own total, 0.47 to 0.63 ms. A parent's
   footnote adds *Render and the total include the children's lifecycles*, and its details list
   **Children · 6 · inside its total**, each a link to that child's row.
 
@@ -130,7 +150,7 @@ the next tool is a profiler (xhprof, SPX), which names the function.
 - **Rows are never added together.** A parent's total already contains its children's, so a
   column sum counts them twice. The panel prints no column total.
 - **The request's time is the only request-wide total**: the **Request** figure at the top of
-  the payload, 14.71 ms here.
+  the payload, 14.42 ms here.
 - **Time and memory are inclusive; queries are exclusive.** A parent's time contains its
   children's, but each query belongs to exactly one component: a badge's queries are in the
   badge's group in the Queries view, not in the roster's. The details' **Queries** section lists
@@ -146,7 +166,7 @@ Two different numbers, never compared:
   allocated chunks (the demo's page load: *2.0 MB*). It is the figure PHP's `memory_limit` is
   checked against.
 - A component's **Net memory change**: memory in use at its last boundary minus its first,
-  `+112.1 KB` for `ship-log` on the page load. Its details spell it out: *change from its first
+  `+137.1 KB` for `ship-log` on the page load. Its details spell it out: *change from its first
   boundary to its last; not a peak*, with *its children included* on a parent. It includes
   children, framework work and the companion's own bookkeeping in that interval, and it does not
   see anything allocated and freed in between. It is not "the component's memory".
@@ -179,9 +199,9 @@ written into the HTML, which Livewire's span does not include.
 ## 7. Outside the measurement
 
 - **Middleware and routing**, the controller, the layout, the session: in the request's time, in
-  no component. On the demo's page load the session write alone, 1.72 ms, the withheld
-  `update "sessions"` row under Outside components in the Queries view, is in the request's
-  14.71 ms and in no component's total.
+  no component. On the demo's page load the session read, 0.27 ms, the withheld
+  `select * from "sessions"` row under Outside components in the Queries view, is in the
+  request's 14.42 ms and in no component's total.
 - **Work at the very end of the request**, after the companion has stopped measuring:
   terminating middleware, `defer()`.
 - **Queued work**: a dispatched job shows under Effects, but its run is another process.
@@ -226,19 +246,19 @@ public function render()
 ```
 
 In the Performance tab, `voyage-board` is the second-largest total on the page, and
-its details show where: Render **85%**, and most of it View, 1.21 ms of a 1.58 ms Render
+its details show where: Render **84%**, and most of it View, 1.29 ms of a 1.67 ms Render
 (medians). The time is in the template.
 
 The details' **Queries** section lists the component's rows: *2 rows · 13 runs ·
-0.25 ms, inside its phases*. The first is `select * from "ships" where "ships"."id" = ? limit 1`,
-*12× · 0.21 ms*. Click it and the Queries tab selects the row: *N+1 suspected — same query, 6
+0.37 ms, inside its phases*. The first is `select * from "ships" where "ships"."id" = ? limit 1`,
+*12× · 0.32 ms*. Click it and the Queries tab selects the row: *N+1 suspected — same query, 6
 different values (threshold 5)*, first seen **render**, origin
 `resources/views/livewire/voyage-board.blade.php` with no line: the Blade file. Its **Component
-timing** relates the two views: *12 runs · 0.21 ms in total, counted inside voyage-board's
-2.11 ms total.*
+timing** relates the two views: *12 runs · 0.32 ms in total, counted inside voyage-board's
+2.76 ms total.*
 
-The query time understates the cost. Twelve executions take 0.21 ms of SQL, but View is about
-1.2 ms: each lazy load also builds a model and resolves the relation, and none of that is query
+The query time understates the cost. Twelve executions take 0.32 ms of SQL, but View is about
+1.3 ms: each lazy load also builds a model and resolves the relation, and none of that is query
 time.
 
 Load the ships with the voyages, in `render()`:
@@ -251,10 +271,10 @@ Reload the page. Medians of five page loads each:
 
 | voyage-board | Before | After |
 |---|---|---|
-| Render | 1.58 | 0.87 |
-| View inside Render | 1.21 | 0.13 |
-| Render minus View | 0.37 | 0.74 |
-| Total | 1.86 | 1.15 |
+| Render | 1.67 | 0.89 |
+| View inside Render | 1.29 | 0.14 |
+| Render minus View | 0.38 | 0.75 |
+| Total | 1.98 | 1.18 |
 | ships query | 12 runs, 6 values, first seen render, the Blade file | 1 run, first seen render, `app/Livewire/VoyageBoard.php:40` |
 
 ![voyage-board's details after the fix: View is a small part of Render, and two queries ran once each](../images/guides/performance-after.webp)

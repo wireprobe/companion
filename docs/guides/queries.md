@@ -1,12 +1,31 @@
 # Reading the Queries view
 
-The guide is task-shaped: **find the problem, read the row, apply the fix, confirm in the next
-request.**
+This guide helps you read and understand the Queries view in the Wireprobe panel's Server tab.
 
 Every label below is what the panel shows. The numbers come from the demo application in the
-extension's repository (`demo/livewire-v3`, its `/harbor` page: Livewire 3.8.12, Laravel 13,
+extension's repository (`demo/livewire-v4`, its `/harbor` page: Livewire 4.4.9, Laravel 13,
 PHP 8.3, SQLite). A figure quoted alone is one payload; a median is of five runs. Yours will
 differ.
+
+## Running the demo
+
+To follow along, run the demo with the companion installed in it. You need Docker, Node.js, pnpm
+and Python 3.
+
+```bash
+git clone https://github.com/wireprobe/wireprobe
+git clone https://github.com/wireprobe/companion
+cd wireprobe
+scripts/bootstrap.sh                             # once: images, dependencies, database
+scripts/demo up v4                               # the demo, on http://localhost:8081
+../companion/scripts/demo-overlay . v4 install   # the companion, into the demo
+```
+
+Open `http://localhost:8081/harbor` in a browser that has the Wireprobe extension, open DevTools
+and choose the **Wireprobe** panel. `scripts/demo down v4` stops the demo.
+
+The demo also comes with Livewire 3: give `v3` in place of `v4`, as in `scripts/demo up v3`, and
+open `http://localhost:8080/harbor`. The numbers in the guides are from the Livewire 4 demo.
 
 ## Where the view is
 
@@ -35,7 +54,7 @@ The detail opens with the payload's kind and time, then five figures. For the de
 
 | Request | Queries | Query time | Duplicates | Peak memory |
 |---|---|---|---|---|
-| 14.71 ms | 32 | 2.62 ms | 19 | 2.0 MB |
+| 14.42 ms | 32 | 1.15 ms | 19 | 2.0 MB |
 
 Under them are three tabs with their counts: **Queries**, **Performance** and **Effects**. On a
 narrow panel the three tabs become one drop-down. This guide is about the first one.
@@ -60,7 +79,7 @@ heading says so: *grouped by SQL text with quoted strings blanked*. So every exe
 Under the statement, each row has one line of facts:
 
 ```
-12× · 6 distinct · total 0.21 ms · mean 0.02 · slowest 0.06 ms · first seen render · resources/views/livewire/voyage-board.blade.php
+12× · 6 distinct · total 0.32 ms · mean 0.03 · slowest 0.08 ms · first seen render · resources/views/livewire/voyage-board.blade.php
 ```
 
 | Part | What it is |
@@ -70,7 +89,7 @@ Under the statement, each row has one line of facts:
 | **total**, **mean**, **slowest** | total time, total ÷ count, and the slowest single execution |
 | **first seen** | the phase and the place of the *first* execution (sections 4 and 5) |
 
-A statement that ran once has one time instead of three: `1× · 1 distinct · 0.04 ms · first seen
+A statement that ran once has one time instead of three: `1× · 1 distinct · 0.05 ms · first seen
 render · app/Livewire/VoyageBoard.php:40`.
 
 Select a row and its details have four parts:
@@ -148,7 +167,7 @@ labelled. The demo's `crew-roster` renders six `crew-badge` children, and each b
 `Ship::find($shipId)` in `mount()`.
 
 **Across components**, the first section of the list, adds them up: it lists every statement
-that ran in more than one component. An entry reads `7 components · 18× · 6 distinct · 0.34 ms`
+that ran in more than one component. An entry reads `7 components · 18× · 6 distinct · 0.46 ms`
 and gets one of the same two labels, with the component count:
 
 - *N+1 suspected across 7 components — same query, 6 different values (threshold 5)*: the six
@@ -236,8 +255,8 @@ run costs about the same and the count is the problem. When slowest is far above
 execution is the story (a cold cache, a lock, one unlucky value), and the variant list, each
 variant with its own time, shows which.
 
-The demo's `survey` action runs one deliberately slow statement: `1× · 1 distinct · 19.81 ms`,
-in a request of 25.18 ms. One row, one execution, most of the request.
+The demo's `survey` action runs one deliberately slow statement: `1× · 1 distinct · 18.37 ms`,
+in a request of 24.29 ms. One row, one execution, most of the request.
 
 ## 8. Attribution
 
@@ -257,10 +276,10 @@ group. Query counts are **exclusive**
 (each query is in exactly one group) while time and memory in the Performance tab are
 **inclusive** (a parent's total contains its children's). Open **Component timing** on a
 selected row and it shows the phases of the component that ran it, one per line as in the
-Performance tab, with the row's share named: *12 runs · 0.21 ms in total, counted inside
-voyage-board's 2.11 ms total.* A row outside components has no component to count it: *Ran
-outside every component, so it is in no component's total — its 1.72 ms counts toward the
-request's 14.71 ms only.*
+Performance tab, with the row's share named: *12 runs · 0.32 ms in total, counted inside
+voyage-board's 2.76 ms total.* A row outside components has no component to count it: *Ran
+outside every component, so it is in no component's total — its 0.27 ms counts toward the
+request's 14.42 ms only.*
 
 ## 9. Withheld rows
 
@@ -291,7 +310,7 @@ the SQL itself contains a literal value, the statement is withheld too (*stateme
   keys is written `where "ships"."id" in (1, 2, 3, 4, 5, 6)`, so the same eager load for a
   different page of ids is a different row.
 
-  ![ship-log's rows after audit ships, sorted by Order: six statements that differ only in the id, #2 to #7](../images/guides/queries-audit.webp)
+  ![ship-log's rows after audit ships, sorted by Order: six statements that differ only in the id, #3 to #8](../images/guides/queries-audit.webp)
 
 - **Queries at the very end of the request.** The companion stops recording when it hands its
   results to the response. What runs after that is not listed: terminating middleware,
@@ -330,7 +349,7 @@ public function countCargo(): void
 ```
 
 Click **count cargo** on `/harbor`. A new **update** row for `ship-log` appears at the
-top of the Server list with ⚠ before *8 q*, and the detail's **Queries** figure reads 8.
+top of the Server list with ⚠ before *9 q*, and the detail's **Queries** figure reads 9.
 
 Under By component, `ship-log` has two rows:
 
@@ -344,7 +363,7 @@ Under By component, `ship-log` has two rows:
 The voyages row has the label *N+1 suspected — same query, 6 different values (threshold 5)*.
 Its phase is **actions**, so the query ran in the method the button called, not in the template.
 Its origin is line 38, the `$ship->voyages` inside the loop. Sorted by **Order**, the ships row
-is **#1** and the voyages row **#2**: one query for the ships, then one for each ship.
+is **#2** and the voyages row **#3**: one query for the ships, then one for each ship.
 
 Eager-load the relation where the ships are fetched:
 
@@ -356,13 +375,14 @@ Click **count cargo** again:
 
 | Statement | Runs | Distinct | First seen |
 |---|---|---|---|
-| `select * from "ships"` | 1× | 1 | actions · `app/Livewire/ShipLog.php:37` |
 | `select * from "voyages" where "voyages"."ship_id" in (1, 2, 3, 4, 5, 6)` | 1× | 1 | actions · `app/Livewire/ShipLog.php:37` |
+| `select * from "ships"` | 1× | 1 | actions · `app/Livewire/ShipLog.php:37` |
 
 ![ship-log's two rows after the fix: one ships query, one voyages query, no label](../images/guides/queries-cargo-after.webp)
 
-No label; both queries now come from line 37. The update's **Queries** figure drops from 8 to 3
-(the third is the session read, outside components), and in the Performance tab `ship-log`'s
-**Actions** phase drops from a median 1.45 ms to 1.22 ms over five runs each. Six ships on
-SQLite is a small table; the count is what scales. The N+1 is one query per ship; the fix is two
-queries whatever the number of ships.
+No label; both queries now come from line 37. The update's **Queries** figure drops from 9 to 4.
+The other two are outside components: the session read, and a read of the `cache` table that
+Livewire 4 makes on every update. In the Performance tab `ship-log`'s **Actions** phase drops
+from a median 1.61 ms to 1.20 ms over five runs each. Six ships on SQLite is a small table; the
+count is what scales. The N+1 is one query per ship; the fix is two queries whatever the number
+of ships.
