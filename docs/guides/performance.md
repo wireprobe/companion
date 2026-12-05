@@ -1,8 +1,7 @@
 # Reading the Performance view
 
 This guide helps you read and understand the Performance view in the Wireprobe panel's Server
-tab. A number read wrongly is worse than no number, so it spends as much time on what each
-figure does not mean.
+tab.
 
 Every label and definition below is what the panel shows and what the collector measures. The
 numbers come from the demo application in the extension's repository (`demo/livewire-v4`, its
@@ -130,11 +129,13 @@ phase each query first ran in, all its runs counted there.* The payload records 
 query's first run, so a query that ran again in a later phase counts in full under its first. On
 a parent, the query time is the component's own; its children's are in theirs.
 
-**A large phase with little query time is your PHP.** On a real application, a matching page
-spent 414 ms of a 482 ms load in Mount, with its 14 queries taking about 2 ms of it: *Mount ·
-14 queries 2.01 ms* beside 382.35. The time was the component comparing 549 records in memory,
-with collection lookups and Eloquent attribute reads in a loop. The panel stops at the phase;
-the next tool is a profiler (xhprof, SPX), which names the function.
+**A large phase with little query time is not the database.** Inside a phase the companion times
+queries and nothing else. The rest is your PHP, or something the code waits for: an HTTP call to
+another service, Redis, the filesystem. On a real application, a matching page spent 414 ms of a
+482 ms load in Mount, with its 14 queries taking about 2 ms of it: *Mount · 14 queries 2.01 ms*
+beside 382.35. There the time was PHP: the component comparing 549 records in memory, with
+collection lookups and Eloquent attribute reads in a loop. The panel stops at the phase; the
+next tool is a profiler (xhprof, SPX), which names the function or the call.
 
 ## 4. Totals
 
@@ -147,8 +148,6 @@ the next tool is a profiler (xhprof, SPX), which names the function.
 
   ![crew-roster's details: its phases, its six children inside its total, and its own query](../images/guides/performance-parent.webp)
 
-- **Rows are never added together.** A parent's total already contains its children's, so a
-  column sum counts them twice. The panel prints no column total.
 - **The request's time is the only request-wide total**: the **Request** figure at the top of
   the payload, 14.42 ms here.
 - **Time and memory are inclusive; queries are exclusive.** A parent's time contains its
@@ -159,55 +158,42 @@ the next tool is a profiler (xhprof, SPX), which names the function.
 
 ## 5. Memory
 
-Two different numbers, never compared:
+The panel shows two memory figures. They measure different things and are not compared.
 
-- The **Peak memory** figure at the top of the payload: the request's peak,
-  `memory_get_peak_usage(true)` when the payload is built. It is process-wide and counted in
-  allocated chunks (the demo's page load: *2.0 MB*). It is the figure PHP's `memory_limit` is
-  checked against.
-- A component's **Net memory change**: memory in use at its last boundary minus its first,
-  `+137.1 KB` for `ship-log` on the page load. Its details spell it out: *change from its first
-  boundary to its last; not a peak*, with *its children included* on a parent. It includes
-  children, framework work and the companion's own bookkeeping in that interval, and it does not
-  see anything allocated and freed in between. It is not "the component's memory".
+- **Peak memory**, at the top of the payload: the most memory PHP held during the request, for
+  the whole process. On the demo's page load it is *2.0 MB*. Compare it with PHP's
+  `memory_limit` setting: a request whose peak reaches the limit fails.
+- **Net memory change**, on each component: memory in use when the component finished minus
+  when it started, `+137.1 KB` for `ship-log` on the page load. It includes the component's
+  children and the framework's work in between, and it misses whatever was allocated and freed
+  on the way. It is not the component's peak.
 
-A **negative** change means the component's interval ended with less memory in use than it began
-with: something allocated before it was freed during it. It is not an error.
+A negative change is not an error: the component ended with less memory in use than it began
+with.
 
-Under a long-running worker (Octane, FrankenPHP worker mode) the process outlives the request.
-On PHP 8.2 or newer the companion resets the peak at the request boundary, so the peak is this
-request's. On PHP 8.1 there is no reset, so the peak is left out rather than shown as the
-worker's: there is no Peak memory figure, and the companion's note, *the request memory peak is
-omitted: a long-running worker on PHP 8.1 cannot reset it per request*, is quoted above the
-Performance list and in Diagnostics.
+Under Octane on PHP 8.1 the payload has no Peak memory figure: that PHP version cannot reset the
+peak between requests. In that case a note above the Performance list and in Diagnostics says
+so.
 
 ## 6. Debug mode does not change the numbers
 
-The companion measures the same way with `APP_DEBUG` on or off; nothing in the payload depends
-on it. Checked on a real application, the same pages twenty times each way: the payloads were
-identical apart from the reported debug flag itself, and the timings agreed except **Dehydrate,
-which was faster with debug off** (0.27 ms against 1.3–2.3 ms on one page). That difference is
-Livewire's: it does extra work in that phase in debug mode, and the numbers show it as it is.
+The companion measures the same way with `APP_DEBUG` on or off. One phase does differ, and the
+difference is Livewire's: in debug mode Livewire does extra work in **Dehydrate**, so that phase
+is slower with debug on. On one page of a real application it took 1.3 to 2.3 ms with debug on
+and 0.27 ms with it off.
 
-Livewire has its own profiler, active only in debug mode. For anyone comparing: the companion's
-Render agrees with Livewire's `render` span, Actions with its `call` spans, and Hydrate +
-Updates together with its `hydrate` span (Livewire times restoring and property updates as one).
-Mount starts before the component's own `boot()` and `mount()`, so their work is in it.
-Dehydrate matches Livewire's span on an update; on a page load it runs on until the snapshot is
-written into the HTML, which Livewire's span does not include.
+Livewire has its own profiler, active only in debug mode. Its spans match the companion's
+phases: `render` is Render, `call` is Actions, and `hydrate` is Hydrate and Updates together.
 
 ## 7. Outside the measurement
 
-- **Middleware and routing**, the controller, the layout, the session: in the request's time, in
-  no component. On the demo's page load the session read, 0.27 ms, the withheld
-  `select * from "sessions"` row under Outside components in the Queries view, is in the
-  request's 14.42 ms and in no component's total.
+- **Work outside components**: middleware, routing, the controller, the layout, the session. It
+  is in the request's time and in no component's total.
 - **Work at the very end of the request**, after the companion has stopped measuring:
   terminating middleware, `defer()`.
-- **Queued work**: a dispatched job shows under Effects, but its run is another process.
-- **Requests that ask for JSON** and are not Livewire updates, such as a DataTables call or an
-  API endpoint: no payload can ride on their response, so the companion does not collect for
-  them at all. `wireprobe:status` says so.
+- **Queued work**: a dispatched job shows under Effects, but it runs in another process.
+- **Requests that ask for JSON** and are not Livewire updates, such as DataTables or API calls:
+  the companion does not collect for them.
 
 ## 8. What the companion costs
 
@@ -247,7 +233,7 @@ public function render()
 
 In the Performance tab, `voyage-board` is the second-largest total on the page, and
 its details show where: Render **84%**, and most of it View, 1.29 ms of a 1.67 ms Render
-(medians). The time is in the template.
+(medians). So the time goes to rendering the Blade view, not to the code in `render()`.
 
 The details' **Queries** section lists the component's rows: *2 rows · 13 runs ·
 0.37 ms, inside its phases*. The first is `select * from "ships" where "ships"."id" = ? limit 1`,

@@ -72,8 +72,7 @@ which brings you here with that request's payload selected. The full list is rea
 ## 1. Statements and variants
 
 A row is a **statement**: its SQL as Laravel prepared it, with `?` where each binding goes, and
-with the contents of any quoted strings blanked to `'?'` as well. The line under the tab's
-heading says so: *grouped by SQL text with quoted strings blanked*. So every execution of
+with the contents of any quoted strings blanked to `'?'` as well. So every execution of
 `select * from "ships" where "ships"."id" = ? limit 1` is one row, whatever the id.
 
 Under the statement, each row has one line of facts:
