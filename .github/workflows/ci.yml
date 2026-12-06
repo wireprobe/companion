@@ -32,7 +32,7 @@ jobs:
       matrix:
         php: ['8.2', '8.3']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: scripts/check ${{ matrix.php }}
 
   grid:
@@ -62,7 +62,7 @@ jobs:
           - l13-php8.5-lw3.8.13
           - l13-php8.5-lw4.4.11
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: scripts/grid ${{ matrix.row }} | tee result.txt && grep -q '^PASS' result.txt
 
   skeleton:
@@ -86,7 +86,7 @@ jobs:
           - '13 3.8.13 8.5'
           - '13 4.4.11 8.5'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # The verifier runs with the package's own vendor/ on PHP 8.3.
       - run: scripts/composer 8.3 install --no-interaction --no-progress
       - run: scripts/skeleton ${{ matrix.lane }}
@@ -100,7 +100,7 @@ jobs:
       matrix:
         lane: ['frankenphp 3.8.13', 'frankenphp 4.4.11', 'swoole 4.4.11']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: scripts/composer 8.3 install --no-interaction --no-progress
       - run: scripts/octane ${{ matrix.lane }}
 
@@ -112,5 +112,5 @@ jobs:
     # for reasons that are not the package's. Advisory until it has a few green runs.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: scripts/overhead 8.3
