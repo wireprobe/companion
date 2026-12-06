@@ -5,7 +5,7 @@
 #   swoole     — PHP 8.1, Laravel 10: no peak reset before PHP 8.2, said in a note
 #
 # Usage: scripts/octane frankenphp|swoole <livewire-version>
-#        scripts/octane --all     frankenphp × 3.8.12 and 4.4.9, swoole × 4.4.9
+#        scripts/octane --all     frankenphp × 3.8.13 and 4.4.11, swoole × 4.4.11
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=lib/skeleton.sh
@@ -55,7 +55,7 @@ export_package
 
 if [[ "${1:-}" == "--all" ]]; then
   status=0
-  for spec in "frankenphp 3.8.12" "frankenphp 4.4.9" "swoole 4.4.9"; do
+  for spec in "frankenphp 3.8.13" "frankenphp 4.4.11" "swoole 4.4.11"; do
     # shellcheck disable=SC2086
     octane_lane $spec || status=1
   done
