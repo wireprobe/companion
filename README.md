@@ -121,12 +121,12 @@ Gate::define('viewWireprobe', fn (?User $user = null) => app()->isLocal()
     || in_array($user?->email, ['you@example.com'], true));
 ```
 
-Outside `local`, no gate means nothing is sent. [The gate](docs/gate.md) has the rest: when the
+Outside `local`, no gate means nothing is sent. [The gate](https://wireprobe.dev/docs/companion/gate/) has the rest: when the
 payload is sent in each environment, five things that are easy to get wrong, and other recipes.
 
 ## What is sent, and what is not
 
-Read [What is sent, and what is not](docs/what-is-sent.md) before enabling the package anywhere
+Read [What is sent, and what is not](https://wireprobe.dev/docs/companion/what-is-sent/) before enabling the package anywhere
 but your own machine. In short:
 
 - The payload is part of the response to the browser that made the request. The package opens
@@ -140,21 +140,21 @@ but your own machine. In short:
 
 Measured on real applications, the package adds 0 to 3 % to the server time of an ordinary page
 or update, and 5 to 6 % to that of a query-heavy page. A payload over 96 KiB is cut to fit, and
-every list has a cap. The figures are in [Limits](docs/limits.md).
+every list has a cap. The figures are in [Limits](https://wireprobe.dev/docs/companion/limits/).
 
 ## Troubleshooting
 
 If the Server tab stays empty, run `php artisan wireprobe:status` on the machine that serves the
 application. It says whether the package sends anything there, and why.
-[Troubleshooting](docs/troubleshooting.md) lists each answer and what to do about it.
+[Troubleshooting](https://wireprobe.dev/docs/companion/troubleshooting/) lists each answer and what to do about it.
 
 ## Reading the numbers
 
 Two guides explain what the panel shows and what each figure does and does not mean:
 
-- [Reading the Queries view](docs/guides/queries.md): statements and their value sets, repeated
+- [Reading the Queries view](https://wireprobe.dev/guides/livewire-n-plus-one-queries/): statements and their value sets, repeated
   queries and N+1, the phase, where a query came from, withheld rows.
-- [Reading the Performance view](docs/guides/performance.md): the phases, the view inside
+- [Reading the Performance view](https://wireprobe.dev/guides/slow-livewire-components/): the phases, the view inside
   render, memory, and what lies outside the measurement.
 
 ## Releases and compatibility
